@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!-- Default configuration for production domains -->
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="true">vframework.in</domain>
+        <domain includeSubdomains="true">vgate.vframework.in</domain>
+        <domain includeSubdomains="true">hostelian.com</domain>
+        <domain includeSubdomains="true">hostelian.vframework.in</domain>
+        <!-- System CA certificates -->
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </domain-config>
+</network-security-config>
