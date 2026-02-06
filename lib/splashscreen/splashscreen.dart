@@ -199,7 +199,7 @@ class _SplashScreenState extends State<SplashScreen>
               child: FadeTransition(
                 opacity: _fadeAnimation,
                 child: Image.asset(
-                  'assets/Vlabs Logo.png',
+                  hostelialogo,
                   width: ResponsiveUtils.getWidth(context) * 0.4,
                   height: ResponsiveUtils.getHeight(context) * 0.2,
                   fit: BoxFit.contain,
