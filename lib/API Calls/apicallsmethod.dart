@@ -1,0 +1,321 @@
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+import 'package:path/path.dart' as path;
+import 'package:sqflite/sqflite.dart';
+import 'package:vface/importantvariable/variables.dart';
+
+Future<Map<String, dynamic>> forgetpasswordapi() async {
+  try {
+    final payload = {
+      "emailOrPhone": emailOrPhone ?? '',
+      "vpid": vpid ?? 0,
+      "vpoid": vpoid ?? 0,
+      "vptemplateID": vptemplateID ?? 0,
+      "ssoGroupId": ssoGroupId ?? 0,
+    };
+    print("🚗🚗🚗🚗🚗 $processRequest");
+    final forgetpasswordresponse = await http.post(
+      processRequest,
+      headers: <String, String>{
+        'VMETID':
+            'QdWRFxjLomN7fm53tw251rEwBZZs+jZ1f6hmAHWFziyzV3/Mx5iI6cDdYuQlvAxBQwCa/Yc//pkXk94umWd+ebP3/d3P9CkPhJGokxsvGUPAWR02Ep/0lqOpamNbtoEHs/36XdyRR96on5H/BMhFFpusj2T4bhRGjXD25ZrNbJrahSCCNcXx777CRXLFZlPpYVycckr06Q1o75UEb6gDWtCil0A+m94Wm8nkD4QbJJeQ+6g1GY+hvFcBIdTt62r8ip+CMz+ouMs9vDuEisU2DuxyN06UBeb0LhVUVWHSkYeA/s8bq+iaKGPHlh6SEbVn8xYxXbJfT3tcusz0TT5qzA==',
+      },
+      body: jsonEncode(payload),
+    );
+
+    print(
+      '🚗 forgetpasswordresponse Status API Response Status: ${forgetpasswordresponse.statusCode}',
+    );
+    print('🚗 forgetpasswordresponse Status API Response Status: ${payload}');
+    print(
+      '🚗 forgetpasswordresponse Status API Response Body: ${forgetpasswordresponse.body}',
+    );
+    if (forgetpasswordresponse.statusCode == 200) {
+      final responseBody = json.decode(forgetpasswordresponse.body);
+      final responseBody2 = responseBody["responseData"];
+      final responseBody3 = responseBody2["userEntity"];
+      print(responseBody3);
+      if (responseBody2 != null && responseBody2['userEntity'] != null) {
+        forgetpasswordresponseresult = responseBody2['userEntity'];
+        print(forgetpasswordresponseresult);
+        vmid = forgetpasswordresponseresult?['vmid'] ?? 0;
+        vuid = forgetpasswordresponseresult?['vuid'] ?? 0;
+        print("🚗🚗🚗🚗🚗$vmid");
+        mobileValidateType =
+            forgetpasswordresponseresult?['mobileValidateType'] ?? 0;
+      } else {
+        print('Invalid base URL response structure');
+      }
+    } else {
+      print('Failed to get base URL: ${forgetpasswordresponse.statusCode}');
+    }
+    return {
+      'statusCode': forgetpasswordresponse.statusCode,
+      'body': forgetpasswordresponse.body,
+      'success': forgetpasswordresponse.statusCode == 200,
+    };
+  } catch (e) {
+    print('❌ Error in tripstatusapi: $e');
+    return {'statusCode': 0, 'body': 'Error: $e', 'success': false};
+  }
+}
+
+Future<void> baseurl(String? baseurl) async {
+  print(processRequest);
+  try {
+    final response = await http.post(
+      processRequest,
+      headers: <String, String>{
+        'VMETID':
+            'byrZ4bZrKm09R4O7WH6SPd7tvAtGnK1/plycMSP8sD5TKI/VZR0tHBKyO/ogYUIf4Qk6HJXvgyGzg58v0xmlMoRJABt3qUUWGtnJj/EKBsrOaFFGZ6xAbf6k6/ktf2gKsruyfbF2/D7r1CFZgUlmTmubGS1oMZZTSU433swBQbwLnPSreMNi8lIcHJKR2WepQnzNkwPPXxA4/XuZ7CZqqsfO6tmjnH47GoHr7H+FC8GK24zU3AwGIpX+Yg/efeibwapkP6mAya+5BTUGtNtltGOm0q7+2EJAfNcrSTdmoDB8xBerLaNNHhwVHowNIu+8JZl2QM0F/gmVpB55cB8rqg==',
+      },
+      body: jsonEncode(<String, String>{"baseURL": baseurl ?? ""}),
+    );
+    if (response.statusCode == 200) {
+      final responseBody = json.decode(response.body);
+      print(responseBody);
+      if (responseBody != null && responseBody['result'] != null) {
+        baseurlresponsebody = responseBody;
+        baseurlresult = responseBody['result'];
+        print(baseurlresult);
+        vpid = baseurlresult?['vpid'] ?? 0;
+        vpoid = baseurlresult?['vpoid'] ?? 0;
+        ssoGroupId = baseurlresult?['ssoGroupId'] ?? 0;
+        vptemplateID = baseurlresult?['vptemplteID'] ?? 0;
+      } else {
+        print('Invalid base URL response structure');
+      }
+    } else {
+      print('Failed to get base URL: ${response.statusCode}');
+    }
+  } catch (e) {
+    print('Error in baseurl(): $e');
+  }
+}
+
+Future<Map<String, dynamic>> otpscreenapi(int mobileotp) async {
+  try {
+    final payload = {
+      "mobileOTP": mobileotp,
+      "vmid": vmid ?? 0,
+      "vpid": vpid ?? 0,
+      "vptemplateId": vptemplateID ?? 0,
+      "mobileValidationType": mobileValidateType ?? 0,
+    };
+    print("🚗🚗🚗🚗🚗 $processRequest");
+    print('Sending OTP payload: ${jsonEncode(payload)}');
+    final otpverifyresponse = await http.post(
+      processRequest,
+      headers: <String, String>{
+        'VMETID':
+            'GmUcLPd+XYnnVfOGKS4KXLDXIwb/n45Q7mAe8q4bhmGyCitXBeT8ieAedPusUt34f2QvqYcNpGUybz1N9gxIadwiUoeEgaZ2NEypQpX1JQLFDshW5eb1Wv0r1V64cn7u9LDAQ9aa4f3fkK21gP6hSrs3sXsb0xu5YAtN0DIZmLdh7OjkCGLY0BUhV//iAmNb29cXjfc2D0dDKnNpauUBFtA0AA0qBJkkL6efHLU8MkR2ivDI1m/yrp5hNgG+KIa4FfaDZ/+qOHfxyar49E5kcD9sHshQfZSVLERswXBAt/E+Y4GhrLVcNrss201tv1E/R1rCTTjktZnQzfze0LXFAw==',
+      },
+      body: jsonEncode(payload),
+    );
+
+    print(
+      '🚗 otpverifyresponse Status API Response Status: ${otpverifyresponse.statusCode}',
+    );
+    print('🚗 otpverifyresponse Status API Response Status: ${payload}');
+    print(
+      '🚗 otpverifyresponse Status API Response Body: ${otpverifyresponse.body}',
+    );
+    if (otpverifyresponse.statusCode == 200) {
+      final responseBody = json.decode(otpverifyresponse.body);
+      print(responseBody);
+      if (responseBody != null && responseBody['responseData'] != null) {
+        otpverifyresponseresult = responseBody['responseData'];
+        print(otpverifyresponseresult);
+      } else {
+        print('Invalid base URL response structure');
+      }
+    } else {
+      print('Failed to get base URL: ${otpverifyresponse.statusCode}');
+    }
+    return {
+      'statusCode': otpverifyresponse.statusCode,
+      'body': otpverifyresponse.body,
+      'success': otpverifyresponse.statusCode == 200,
+    };
+  } catch (e) {
+    print('❌ Error in tripstatusapi: $e');
+    return {'statusCode': 0, 'body': 'Error: $e', 'success': false};
+  }
+}
+
+Future<Map<String, dynamic>> setpasswordapi(String? password) async {
+  try {
+    final payload = {
+      "vmid": vmid ?? 0,
+      "vuid": vuid ?? 0,
+      "password": password ?? "",
+      "vptemplateid": vptemplateID ?? 0,
+    };
+    print("🚗🚗🚗🚗🚗 $processRequest");
+    print('Sending OTP payload: ${jsonEncode(payload)}');
+    final changepasswordresponse = await http.post(
+      processRequest,
+      headers: <String, String>{
+        'VMETID':
+            'aD4Z+enT2caurgFinTRqwwoIEcroxX87CSQpXg7C1BxiMRgr3WUo7YdGKgvWJWLB508/zo/EGDjNZ0CTl9ymrUuFYnrcv4qytu8NJ6TKlUfdyb3FKjRWXv31e41B/iZ31Zq/iw7eXi2PwuhZa0jEYTybhc1O8xicUFQ8QDjy/MHV4LL6614g5X/6lJVd7n0S6K+rXl/WuuPXv/7J3+v0bZ6XkBwqRSaamX+FPOR3Qx4BbY/Ijsk4lXVC6tcmDd2kmE+pndE6k9GaN7A+c59tHc0HJM0hOBlj4gcpRx6EjLIRspQ/dI47nfEwqDFcPiHliVRK3QvFFze7M4WK81/Xnw==',
+      },
+      body: jsonEncode(payload),
+    );
+
+    print(
+      '🚗 changepasswordresponse Status API Response Status: ${changepasswordresponse.statusCode}',
+    );
+    print('🚗 changepasswordresponse Status API Response Status: ${payload}');
+    print(
+      '🚗 changepasswordresponse Status API Response Body: ${changepasswordresponse.body}',
+    );
+
+    return {
+      'statusCode': changepasswordresponse.statusCode,
+      'body': changepasswordresponse.body,
+      'success': changepasswordresponse.statusCode == 200,
+    };
+  } catch (e) {
+    print('❌ Error in changepasswordresponse: $e');
+    return {'statusCode': 0, 'body': 'Error: $e', 'success': false};
+  }
+}
+
+Future<Map<String, dynamic>> changepasswordapi(
+  String? oldpassword,
+  String? newpassword,
+) async {
+  try {
+    final payload = {
+      "vuid": globalloginData?['vuid'] ?? 0,
+      "mobileNumber": globalloginData?['mobile_number'] ?? '',
+      "password": oldpassword,
+      "newpassword": newpassword,
+    };
+    print("🚗🚗🚗🚗🚗 $processRequest");
+    print('Sending OTP payload: ${jsonEncode(payload)}');
+    print(globalloginData?['vsid']);
+    final changepasswordresponse = await http.post(
+      processSessionRequest,
+      headers: <String, String>{
+        'Content-Type': 'application/json; charset=UTF-8',
+        'VMETID':
+            'mAgpajsKo9pVRfBicuVsGkzZG986GWPpxfGpbR9A2ysD1WGBMyqj2gL4NTftf7VABJvOG5KZ9iTW4ybk3oYbnO32oL+b08Ba9MW5pRlI6HaDbOb9pU4iH4VxGB79hQS+27ZzZuTOa9a4e8FrO3ASPC4B21zbSa19fJg1elJ/QK/PkA435B0vpMPKmp4vxfy0/tOEuO3yk5OuykSdwjBHoylNcqeZ2YeUaKeO5W9RwdfKDNMA50GTKxK80PrNQ7RlHJHuYH1NuO84hOvinlrITWc/+MPut0ePT14GyygBCVhRfWioIp3Qyxd+QENfFgqc7UwX8Q8MWERGf5uybUU1Pg==',
+        'VSID': globalloginData?['vsid'] ?? "",
+      },
+      body: jsonEncode(payload),
+    );
+
+    print(
+      '🚗 changepasswordresponse Status API Response Status: ${changepasswordresponse.statusCode}',
+    );
+    print('🚗 changepasswordresponse Status API Response Status: ${payload}');
+    print(
+      '🚗 changepasswordresponse Status API Response Body: ${changepasswordresponse.body}',
+    );
+
+    return {
+      'statusCode': changepasswordresponse.statusCode,
+      'body': changepasswordresponse.body,
+      'success': changepasswordresponse.statusCode == 200,
+    };
+  } catch (e) {
+    print('❌ Error in changepasswordresponse: $e');
+    return {'statusCode': 0, 'body': 'Error: $e', 'success': false};
+  }
+}
+
+Future<Map<String, dynamic>> baseurlcheckformobilenumberapi(
+  String? mobilenumber,
+) async {
+  try {
+    final payload = {
+      "vptemplateId": 42,
+      "mobilenum": mobilenumber,
+      "unitTypeId": 0,
+    };
+    print("🚗🚗🚗🚗🚗 $processRequest");
+    print('Sending baseurlcheckformobilenumberapi payload: ${jsonEncode(payload)}');
+    final baseurlcheckformobilenumberapiresponse = await http.post(
+      processRequest,
+      headers: <String, String>{
+        'VMETID':
+            'b9ef2Z51EZRA0tCLWqEohw0r1452zj5wJwNcalUuuyZXzIYoV+4Z7jBHcQo/8AJvd6QoUscVhAtxAkhBWu0uzE5E5tU0D29296JaLPzlNDCmg/yLJahsoqwmeQsW7oZpqGwszS5nRZpW8Dxb2AjhKMspEOWqRqPHd2098qbfOqIlxd11ZG6IkkyTBA4+iaaS7Qurs6zzqRvxwbYml2dJunFSfMMNP0O1UNusbnUFYEW/dOLdEz3Zl8+RmX3l8gE7dcgIfrg8QfHa2kiuZWH+RuG/8RHxR2zLWlje8Hej134O+W3XOWyze6S/YdZPuDruzZOEEU9PiKSbmus4YEzHTw==',
+      },
+      body: jsonEncode(payload),
+    );
+
+    print(
+      '🚗 baseurlcheckformobilenumberapiresponse Status API Response Status: ${baseurlcheckformobilenumberapiresponse.statusCode}',
+    );
+    print(
+      '🚗 baseurlcheckformobilenumberapiresponse Status API Response Status: ${payload}',
+    );
+    print(
+      '🚗 baseurlcheckformobilenumberapiresponse Status API Response Body: ${baseurlcheckformobilenumberapiresponse.body}',
+    );
+
+    return {
+      'statusCode': baseurlcheckformobilenumberapiresponse.statusCode,
+      'body': baseurlcheckformobilenumberapiresponse.body,
+      'success': baseurlcheckformobilenumberapiresponse.statusCode == 200,
+    };
+  } catch (e) {
+    print('❌ Error in baseurlcheckformobilenumberapiresponse: $e');
+    return {'statusCode': 0, 'body': 'Error: $e', 'success': false};
+  }
+}
+
+Future<Map<String, dynamic>> loginpageapi(
+  String? mobilenumber,
+  String? password,
+  String? baseurl,
+  int? vpid,
+) async {
+  try {
+    final payload = {"mobileNumber": mobilenumber, "password": password};
+    print("🚗🚗🚗🚗🚗 $processRequest");
+    print('Sending login payload: ${jsonEncode(payload)}');
+    print('Using VPID: ${baseurlresult?['vpid']?.toString() ?? ''}');
+    print('Using BASEURL: ${baseurl ?? ''}');
+    final loginpageapiresponse = await http.post(
+      processRequest,
+      headers: <String, String>{
+        'DEVICETYPE': '2',
+        'Content-Type': 'application/json; charset=UTF-8',
+        'VPID': baseurlresult?['vpid']?.toString() ?? '',
+        "BASEURL": baseurl ?? '',
+        'VPTEMPLATEID': baseurlresult?['vptemplteID']?.toString() ?? '',
+        'VMETID':
+            'jcd3r0UZg4FnqnFKCfAZqwj+d5Y7TJhxN6vIvKsoJIT++90iKP3dELmti79Q+W7aVywvVbhfoF5bdW32p33PbRRTT27Jt3pahRrFzUe5s0jQBoeE0jOraLITDQ6RBv0QoscoOGxL7n0gEWtLE15Bl/HSF2kG5pQYft+ZyF4DNsLf7tGXTz+w/30bv6vMTGmwUIDWqbEet/+5AAjgxEMT/G4kiZifX0eEb3gMxycdMchucGbMkhzK+4bvZKmIjX+z6uz7xqb1SMgPnjKmoqCk8w833K9le4LQ3KSYkcVhyX9B0Q3dDc16JDtpEPTz6b8rTwY8puqlzfuceh5mWogYuA==',
+      },
+      body: jsonEncode(payload),
+    );
+
+    print(
+      '🚗 loginpageapi Status API Response Status: ${loginpageapiresponse.statusCode}',
+    );
+    print('🚗 loginpageapi Payload: ${payload}');
+    print('🚗 loginpageapi Response Body: ${loginpageapiresponse.body}');
+
+    return {
+      'statusCode': loginpageapiresponse.statusCode,
+      'body': loginpageapiresponse.body,
+      'success': loginpageapiresponse.statusCode == 200,
+    };
+  } catch (e) {
+    print('❌ Error in loginpageapi: $e');
+    return {'statusCode': 0, 'body': 'Error: $e', 'success': false};
+  }
+}
+
+Future<void> fetchLoginData() async {
+  final dbPath = await getDatabasesPath();
+  final db = await openDatabase(path.join(dbPath, 'hostelia_login.db'));
+  final List<Map<String, dynamic>> loginMaps = await db.query('login_data');
+  if (loginMaps.isNotEmpty) {
+    globalloginData = loginMaps.first;
+  }
+  await db.close();
+}
