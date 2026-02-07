@@ -426,7 +426,7 @@ class HomeScreen extends StatelessWidget {
         // Navigate to Regular Attendance page
         Navigator.push(
           context,
-          MaterialPageRoute(builder: (context) => const RegularAttendancePage()),
+          MaterialPageRoute(builder: (context) => const TimeTrackingPage()),
         );
       },
       child: Container(
