@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:vface/util/responsive_utils.dart';
+import 'package:vface/importantvariable/variables.dart';
 
 class TimeTrackingPage extends StatefulWidget {
   const TimeTrackingPage({super.key});
@@ -11,8 +12,7 @@ class TimeTrackingPage extends StatefulWidget {
 
 class _TimeTrackingPageState extends State<TimeTrackingPage> {
   late final WebViewController _controller;
-  bool _isInTimeDisabled = false;
-  bool _isOutTimeDisabled = false;
+
   bool _showWebView = false;
 
   @override
@@ -35,20 +35,20 @@ class _TimeTrackingPageState extends State<TimeTrackingPage> {
 
   void _handleInTime() {
     setState(() {
-      _isInTimeDisabled = false;
-      _isOutTimeDisabled = true;
       _showWebView = true;
     });
-    _controller.loadRequest(Uri.parse('https://www.meesho.com'));
+    String url = "https://$vfaceproductionbaseurl/recognize_page?vSID=$vSID&vpoId=$vpoid&attendanceTypeId=1&activityId=0&attendanceStatus=1&vbpId=$vbpid&vpTemplateId=$vptemplateID";
+    print("in Time URL: $url");
+    _controller.loadRequest(Uri.parse(url));
   }
 
   void _handleOutTime() {
     setState(() {
-      _isInTimeDisabled = true;
-      _isOutTimeDisabled = false;
       _showWebView = true;
     });
-    _controller.loadRequest(Uri.parse('https://www.amazon.in'));
+    String url = "https://$vfaceproductionbaseurl/recognize_page?vSID=$vSID&vpoId=$vpoid&attendanceTypeId=1&activityId=0&attendanceStatus=2&vbpId=$vbpid&vpTemplateId=$vptemplateID";
+    print("in Time URL: $url");
+    _controller.loadRequest(Uri.parse(url));
   }
 
   @override
@@ -76,7 +76,7 @@ class _TimeTrackingPageState extends State<TimeTrackingPage> {
                     context,
                     'In Time',
                     Icons.login,
-                    _isInTimeDisabled ? null : _handleInTime,
+                    _handleInTime,
                   ),
                 ),
                 SizedBox(width: ResponsiveUtils.getWidth(context) * 0.04),
@@ -85,7 +85,7 @@ class _TimeTrackingPageState extends State<TimeTrackingPage> {
                     context,
                     'Out Time',
                     Icons.logout,
-                    _isOutTimeDisabled ? null : _handleOutTime,
+                    _handleOutTime,
                   ),
                 ),
               ],

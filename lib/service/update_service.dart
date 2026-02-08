@@ -6,7 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 class UpdateService {
 
   static const String playStoreUrl =
-      'https://play.google.com/store/apps/details?id=vlabs.solutions.hostelian';
+      'https://play.google.com/store/apps/details?id=vlabs.solutions.vface';
 
   // Prevent repeated checks during same app session (avoid loops).
   static bool _checkedThisSession = false;
