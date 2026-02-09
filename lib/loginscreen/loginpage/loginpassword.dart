@@ -341,22 +341,22 @@ class _LoginPasswordScreenState extends State<LoginPasswordScreen> {
                                     8,
                                   ),
                                 ),
-                                Align(
-                                  alignment: Alignment.centerRight,
-                                  child: TextButton(
-                                    onPressed: () {
+                             //   Align(
+                               //   alignment: Alignment.centerRight,
+                                //  child: TextButton(
+                                  //  onPressed: () {
                                       // Navigate to forgot password
-                                       Navigator.push(context, MaterialPageRoute(builder: (context)=> ForgetPasswordScreen()));
-                                    },
-                                    child: Text(
-                                      'Forgot Password?',
-                                      style: TextStyle(
-                                        color: Color(0xFFF5AE08),
-                                        fontWeight: FontWeight.w500,
-                                      ),
-                                    ),
-                                  ),
-                                ),
+                                   //    Navigator.push(context, MaterialPageRoute(builder: (context)=> ForgetPasswordScreen()));
+                                  //  },
+                                   // child: Text(
+                                   //   'Forgot Password?',
+                                   //   style: TextStyle(
+                                    //    color: Color(0xFFF5AE08),
+                                    //    fontWeight: FontWeight.w500,
+                                   //   ),
+                                 //   ),
+                                //  ),
+                              //  ),
                                 SizedBox(height: screenHeight * 0.03),
                                 SizedBox(
                                   width: double.infinity,

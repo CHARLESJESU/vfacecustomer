@@ -254,7 +254,7 @@ class _LoginscreenState extends State<Loginscreen> {
                       ),
                       SizedBox(height: ResponsiveUtils.getPadding(context, 12)),
                       Text(
-                        'Hostelian Login',
+                        'Vface Login',
                         style: TextStyle(
                           fontSize: ResponsiveUtils.getFontSize(
                             context,

@@ -5,6 +5,8 @@ import 'package:device_preview/device_preview.dart';
 import 'package:vface/splashscreen/splashscreen.dart';
 
 
+import 'package:google_fonts/google_fonts.dart';
+
 // Global variable for building ID
 int? globalBuildingId;
 
@@ -34,6 +36,12 @@ class MyApp extends StatelessWidget {
       useInheritedMediaQuery: true,
       locale: DevicePreview.locale(context),
       builder: DevicePreview.appBuilder,
+      theme: ThemeData(
+        textTheme: GoogleFonts.poppinsTextTheme(
+          Theme.of(context).textTheme,
+        ),
+        useMaterial3: true,
+      ),
       home: const SplashScreen(),
     );
   }

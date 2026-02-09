@@ -4,6 +4,8 @@ import 'package:path/path.dart' as path;
 import 'package:vface/util/responsive_utils.dart';
 import '../Colorcodes/colorcode.dart';
 import '../loginscreen/loginscreen.dart';
+import 'face_registration_page.dart';
+import 'time_tracking_page.dart';
 
 class RoutingScreen extends StatefulWidget {
   final int initialIndex;
@@ -106,40 +108,40 @@ class _RoutingScreenState extends State<RoutingScreen> {
       child: Scaffold(
         backgroundColor: _backgroundColor,
         body: SafeArea(child: _getScreenWidget(_currentIndex)),
-        bottomNavigationBar: BottomNavigationBar(
-          items: const [
-            BottomNavigationBarItem(icon: Icon(Icons.home), label: "Home"),
-            BottomNavigationBarItem(icon: Icon(Icons.check_circle), label: "Attendance"),
-            BottomNavigationBarItem(icon: Icon(Icons.person), label: "Profile"),
-            BottomNavigationBarItem(icon: Icon(Icons.settings), label: "Settings"),
-          ],
-          currentIndex: _currentIndex,
-          onTap: _onItemTapped,
-          backgroundColor: _navBarColor,
-          selectedItemColor: _selectedColor,
-          unselectedItemColor: _unselectedColor,
-          selectedIconTheme: IconThemeData(
-            size: ResponsiveUtils.getIconSize(context, 26),
-            color: AppColors.hostelianyellow,
-          ),
-          unselectedIconTheme: IconThemeData(
-            size: ResponsiveUtils.getIconSize(context, 22),
-            color: AppColors.cinefoblue2,
-          ),
-          selectedLabelStyle: TextStyle(
-            fontSize: ResponsiveUtils.getFontSize(context, 12),
-            fontWeight: FontWeight.w600,
-            color: AppColors.hostelianyellow,
-          ),
-          unselectedLabelStyle: TextStyle(
-            fontSize: ResponsiveUtils.getFontSize(context, 12),
-            fontWeight: FontWeight.w400,
-            color: AppColors.cinefoblue2,
-          ),
-          showUnselectedLabels: true,
-          type: BottomNavigationBarType.fixed,
-          elevation: 8,
-        ),
+        // bottomNavigationBar: BottomNavigationBar(
+        //   items: const [
+        //     BottomNavigationBarItem(icon: Icon(Icons.home), label: "Home"),
+        //     BottomNavigationBarItem(icon: Icon(Icons.check_circle), label: "Attendance"),
+        //     BottomNavigationBarItem(icon: Icon(Icons.person), label: "Profile"),
+        //     BottomNavigationBarItem(icon: Icon(Icons.settings), label: "Settings"),
+        //   ],
+        //   currentIndex: _currentIndex,
+        //   onTap: _onItemTapped,
+        //   backgroundColor: _navBarColor,
+        //   selectedItemColor: _selectedColor,
+        //   unselectedItemColor: _unselectedColor,
+        //   selectedIconTheme: IconThemeData(
+        //     size: ResponsiveUtils.getIconSize(context, 26),
+        //     color: AppColors.hostelianyellow,
+        //   ),
+        //   unselectedIconTheme: IconThemeData(
+        //     size: ResponsiveUtils.getIconSize(context, 22),
+        //     color: AppColors.cinefoblue2,
+        //   ),
+        //   selectedLabelStyle: TextStyle(
+        //     fontSize: ResponsiveUtils.getFontSize(context, 12),
+        //     fontWeight: FontWeight.w600,
+        //     color: AppColors.hostelianyellow,
+        //   ),
+        //   unselectedLabelStyle: TextStyle(
+        //     fontSize: ResponsiveUtils.getFontSize(context, 12),
+        //     fontWeight: FontWeight.w400,
+        //     color: AppColors.cinefoblue2,
+        //   ),
+        //   showUnselectedLabels: true,
+        //   type: BottomNavigationBarType.fixed,
+        //   elevation: 8,
+        // ),
       ),
     );
   }
@@ -378,6 +380,10 @@ class HomeScreen extends StatelessWidget {
                 ElevatedButton(
                   onPressed: () {
                     // Navigate to face registration
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (context) => const FaceRegistrationPage()),
+                    );
                   },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.white,
@@ -420,7 +426,7 @@ class HomeScreen extends StatelessWidget {
         // Navigate to Regular Attendance page
         Navigator.push(
           context,
-          MaterialPageRoute(builder: (context) => const RegularAttendancePage()),
+          MaterialPageRoute(builder: (context) => const TimeTrackingPage()),
         );
       },
       child: Container(
@@ -514,7 +520,14 @@ class HomeScreen extends StatelessWidget {
   }
 
   Widget _buildMeetingCard(BuildContext context, String title, String time, String participants, IconData icon, Color color) {
-    return Container(
+    return GestureDetector(
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (context) => const TimeTrackingPage()),
+        );
+      },
+      child: Container(
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
@@ -589,6 +602,7 @@ class HomeScreen extends StatelessWidget {
           color: Colors.grey[400],
         ),
       ),
+      ),
     );
   }
 
@@ -635,7 +649,14 @@ class HomeScreen extends StatelessWidget {
   }
 
   Widget _buildCallsheetCard(BuildContext context, String title, String status, String id, IconData icon, Color iconColor, Color statusColor) {
-    return Container(
+    return GestureDetector(
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (context) => const TimeTrackingPage()),
+        );
+      },
+      child: Container(
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
@@ -698,6 +719,7 @@ class HomeScreen extends StatelessWidget {
           size: ResponsiveUtils.getIconSize(context, 16),
           color: Colors.grey[400],
         ),
+      ),
       ),
     );
   }

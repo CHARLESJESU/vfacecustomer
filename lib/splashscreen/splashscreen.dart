@@ -137,7 +137,7 @@ class _SplashScreenState extends State<SplashScreen>
     String dbPath = path.join(await getDatabasesPath(), 'hostelia_login.db');
     return await openDatabase(
       dbPath,
-      version: 5, // Match the version from login screen
+      version: 6, // Match the version from login screen
       // No onCreate - just connect to existing database created by login screen
     );
   }
@@ -171,12 +171,20 @@ class _SplashScreenState extends State<SplashScreen>
     // Use the new table field names
     managerName = loginData['fname']; // Changed from 'manager_name' to 'fname'
     vmid = loginData['vmid'];
+    vSID = loginData['vsid'];
+    vpid = loginData['vpid'];
+    vpoid = loginData['vpoid'];
+    vbpid = loginData['vbpid'];
+    vptemplateID = loginData['vptemplateID'];
+    ssoGroupId = loginData['ssoGroupId'];
 
     // Set mobile number and password in controllers
     loginmobilenumber.text = loginData['mobile_number'] ?? '';
     loginpassword.text = loginData['password'] ?? '';
 
-    print('Loaded stored data: Manager=$managerName, VMID=$vmid');
+    print(
+      'Loaded stored data: Manager=$managerName, VMID=$vmid, vSID=$vSID, vptemplateID=$vptemplateID',
+    );
   }
 
   @override
@@ -199,7 +207,7 @@ class _SplashScreenState extends State<SplashScreen>
               child: FadeTransition(
                 opacity: _fadeAnimation,
                 child: Image.asset(
-                  'assets/Vlabs Logo.png',
+                  hostelialogo,
                   width: ResponsiveUtils.getWidth(context) * 0.4,
                   height: ResponsiveUtils.getHeight(context) * 0.2,
                   fit: BoxFit.contain,
