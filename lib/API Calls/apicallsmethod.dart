@@ -1,10 +1,59 @@
 import 'dart:convert';
 import 'dart:async';
+import 'dart:io';
 
 import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as path;
 import 'package:sqflite/sqflite.dart';
 import 'package:vface/importantvariable/variables.dart';
+
+Future<Map<String, dynamic>> fetchBaseUrl(String baseUrl) async {
+  try {
+    print('🌐 Fetching base URL...');
+
+    final response = await http.post(
+      processRequest,
+      headers: <String, String>{
+        'VMETID':
+            'byrZ4bZrKm09R4O7WH6SPd7tvAtGnK1/plycMSP8sD5TKI/VZR0tHBKyO/ogYUIf4Qk6HJXvgyGzg58v0xmlMoRJABt3qUUWGtnJj/EKBsrOaFFGZ6xAbf6k6/ktf2gKsruyfbF2/D7r1CFZgUlmTmubGS1oMZZTSU433swBQbwLnPSreMNi8lIcHJKR2WepQnzNkwPPXxA4/XuZ7CZqqsfO6tmjnH47GoHr7H+FC8GK24zU3AwGIpX+Yg/efeibwapkP6mAya+5BTUGtNtltGOm0q7+2EJAfNcrSTdmoDB8xBerLaNNHhwVHowNIu+8JZl2QM0F/gmVpB55cB8rqg==',
+      },
+      body: jsonEncode(<String, String>{"baseURL": baseUrl}),
+    );
+
+    print('🌐 Base URL API Status: ${response.statusCode}');
+
+    // Print response body in chunks to avoid truncation
+    final responseBody = response.body;
+    print("🌐 Base URL response length: ${responseBody.length}");
+    const chunkSize = 800;
+    for (int i = 0; i < responseBody.length; i += chunkSize) {
+      final end = (i + chunkSize < responseBody.length)
+          ? i + chunkSize
+          : responseBody.length;
+      final chunk = responseBody.substring(i, end);
+      print("🌐 Base URL response chunk ${(i ~/ chunkSize) + 1}: $chunk");
+    }
+    baseurlresult = jsonDecode(responseBody)['result'];
+    print(baseurlresult);
+    vpid = baseurlresult?['vpid'] ?? 0;
+    vpoid = baseurlresult?['vpoid'] ?? 0;
+    ssoGroupId = baseurlresult?['ssoGroupId'] ?? 0;
+    vptemplateID = baseurlresult?['vptemplteID'] ?? 0;
+    return {
+      'statusCode': response.statusCode,
+      'body': response.body,
+      'success': response.statusCode == 200,
+    };
+  } catch (e) {
+    print('❌ Error in fetchBaseUrl: $e');
+    return {
+      'statusCode': 0,
+      'body': '',
+      'success': false,
+      'errorMessage': e is SocketException ? 'Network issue' : 'Unknown error',
+    };
+  }
+}
 
 Future<Map<String, dynamic>> forgetpasswordapi() async {
   try {
@@ -16,20 +65,22 @@ Future<Map<String, dynamic>> forgetpasswordapi() async {
       "ssoGroupId": ssoGroupId ?? 0,
     };
     print("🚗🚗🚗🚗🚗 $processRequest");
-    final forgetpasswordresponse = await http.post(
-      processRequest,
-      headers: <String, String>{
-        'Content-Type': 'application/json; charset=UTF-8',
-        'VMETID':
-            'QdWRFxjLomN7fm53tw251rEwBZZs+jZ1f6hmAHWFziyzV3/Mx5iI6cDdYuQlvAxBQwCa/Yc//pkXk94umWd+ebP3/d3P9CkPhJGokxsvGUPAWR02Ep/0lqOpamNbtoEHs/36XdyRR96on5H/BMhFFpusj2T4bhRGjXD25ZrNbJrahSCCNcXx777CRXLFZlPpYVycckr06Q1o75UEb6gDWtCil0A+m94Wm8nkD4QbJJeQ+6g1GY+hvFcBIdTt62r8ip+CMz+ouMs9vDuEisU2DuxyN06UBeb0LhVUVWHSkYeA/s8bq+iaKGPHlh6SEbVn8xYxXbJfT3tcusz0TT5qzA==',
-      },
-      body: jsonEncode(payload),
-    ).timeout(
-      const Duration(seconds: 30),
-      onTimeout: () {
-        throw TimeoutException('Forget password request timed out');
-      },
-    );
+    final forgetpasswordresponse = await http
+        .post(
+          processRequest,
+          headers: <String, String>{
+            'Content-Type': 'application/json; charset=UTF-8',
+            'VMETID':
+                'QdWRFxjLomN7fm53tw251rEwBZZs+jZ1f6hmAHWFziyzV3/Mx5iI6cDdYuQlvAxBQwCa/Yc//pkXk94umWd+ebP3/d3P9CkPhJGokxsvGUPAWR02Ep/0lqOpamNbtoEHs/36XdyRR96on5H/BMhFFpusj2T4bhRGjXD25ZrNbJrahSCCNcXx777CRXLFZlPpYVycckr06Q1o75UEb6gDWtCil0A+m94Wm8nkD4QbJJeQ+6g1GY+hvFcBIdTt62r8ip+CMz+ouMs9vDuEisU2DuxyN06UBeb0LhVUVWHSkYeA/s8bq+iaKGPHlh6SEbVn8xYxXbJfT3tcusz0TT5qzA==',
+          },
+          body: jsonEncode(payload),
+        )
+        .timeout(
+          const Duration(seconds: 30),
+          onTimeout: () {
+            throw TimeoutException('Forget password request timed out');
+          },
+        );
 
     print(
       '🚗 forgetpasswordresponse Status API Response Status: ${forgetpasswordresponse.statusCode}',
@@ -71,20 +122,22 @@ Future<Map<String, dynamic>> forgetpasswordapi() async {
 Future<void> baseurl(String? baseurl) async {
   print(processRequest);
   try {
-    final response = await http.post(
-      processRequest,
-      headers: <String, String>{
-        'Content-Type': 'application/json; charset=UTF-8',
-        'VMETID':
-            'byrZ4bZrKm09R4O7WH6SPd7tvAtGnK1/plycMSP8sD5TKI/VZR0tHBKyO/ogYUIf4Qk6HJXvgyGzg58v0xmlMoRJABt3qUUWGtnJj/EKBsrOaFFGZ6xAbf6k6/ktf2gKsruyfbF2/D7r1CFZgUlmTmubGS1oMZZTSU433swBQbwLnPSreMNi8lIcHJKR2WepQnzNkwPPXxA4/XuZ7CZqqsfO6tmjnH47GoHr7H+FC8GK24zU3AwGIpX+Yg/efeibwapkP6mAya+5BTUGtNtltGOm0q7+2EJAfNcrSTdmoDB8xBerLaNNHhwVHowNIu+8JZl2QM0F/gmVpB55cB8rqg==',
-      },
-      body: jsonEncode(<String, String>{"baseURL": baseurl ?? ""}),
-    ).timeout(
-      const Duration(seconds: 30),
-      onTimeout: () {
-        throw TimeoutException('Base URL request timed out');
-      },
-    );
+    final response = await http
+        .post(
+          processRequest,
+          headers: <String, String>{
+            'Content-Type': 'application/json; charset=UTF-8',
+            'VMETID':
+                'byrZ4bZrKm09R4O7WH6SPd7tvAtGnK1/plycMSP8sD5TKI/VZR0tHBKyO/ogYUIf4Qk6HJXvgyGzg58v0xmlMoRJABt3qUUWGtnJj/EKBsrOaFFGZ6xAbf6k6/ktf2gKsruyfbF2/D7r1CFZgUlmTmubGS1oMZZTSU433swBQbwLnPSreMNi8lIcHJKR2WepQnzNkwPPXxA4/XuZ7CZqqsfO6tmjnH47GoHr7H+FC8GK24zU3AwGIpX+Yg/efeibwapkP6mAya+5BTUGtNtltGOm0q7+2EJAfNcrSTdmoDB8xBerLaNNHhwVHowNIu+8JZl2QM0F/gmVpB55cB8rqg==',
+          },
+          body: jsonEncode(<String, String>{"baseURL": baseurl ?? ""}),
+        )
+        .timeout(
+          const Duration(seconds: 30),
+          onTimeout: () {
+            throw TimeoutException('Base URL request timed out');
+          },
+        );
     if (response.statusCode == 200) {
       final responseBody = json.decode(response.body);
       print(responseBody);
@@ -118,20 +171,22 @@ Future<Map<String, dynamic>> otpscreenapi(int mobileotp) async {
     };
     print("🚗🚗🚗🚗🚗 $processRequest");
     print('Sending OTP payload: ${jsonEncode(payload)}');
-    final otpverifyresponse = await http.post(
-      processRequest,
-      headers: <String, String>{
-        'Content-Type': 'application/json; charset=UTF-8',
-        'VMETID':
-            'GmUcLPd+XYnnVfOGKS4KXLDXIwb/n45Q7mAe8q4bhmGyCitXBeT8ieAedPusUt34f2QvqYcNpGUybz1N9gxIadwiUoeEgaZ2NEypQpX1JQLFDshW5eb1Wv0r1V64cn7u9LDAQ9aa4f3fkK21gP6hSrs3sXsb0xu5YAtN0DIZmLdh7OjkCGLY0BUhV//iAmNb29cXjfc2D0dDKnNpauUBFtA0AA0qBJkkL6efHLU8MkR2ivDI1m/yrp5hNgG+KIa4FfaDZ/+qOHfxyar49E5kcD9sHshQfZSVLERswXBAt/E+Y4GhrLVcNrss201tv1E/R1rCTTjktZnQzfze0LXFAw==',
-      },
-      body: jsonEncode(payload),
-    ).timeout(
-      const Duration(seconds: 30),
-      onTimeout: () {
-        throw TimeoutException('OTP verification request timed out');
-      },
-    );
+    final otpverifyresponse = await http
+        .post(
+          processRequest,
+          headers: <String, String>{
+            'Content-Type': 'application/json; charset=UTF-8',
+            'VMETID':
+                'GmUcLPd+XYnnVfOGKS4KXLDXIwb/n45Q7mAe8q4bhmGyCitXBeT8ieAedPusUt34f2QvqYcNpGUybz1N9gxIadwiUoeEgaZ2NEypQpX1JQLFDshW5eb1Wv0r1V64cn7u9LDAQ9aa4f3fkK21gP6hSrs3sXsb0xu5YAtN0DIZmLdh7OjkCGLY0BUhV//iAmNb29cXjfc2D0dDKnNpauUBFtA0AA0qBJkkL6efHLU8MkR2ivDI1m/yrp5hNgG+KIa4FfaDZ/+qOHfxyar49E5kcD9sHshQfZSVLERswXBAt/E+Y4GhrLVcNrss201tv1E/R1rCTTjktZnQzfze0LXFAw==',
+          },
+          body: jsonEncode(payload),
+        )
+        .timeout(
+          const Duration(seconds: 30),
+          onTimeout: () {
+            throw TimeoutException('OTP verification request timed out');
+          },
+        );
 
     print(
       '🚗 otpverifyresponse Status API Response Status: ${otpverifyresponse.statusCode}',
@@ -255,22 +310,28 @@ Future<Map<String, dynamic>> baseurlcheckformobilenumberapi(
       "unitTypeId": 0,
     };
     print("🚗🚗🚗🚗🚗 $processRequest");
-    print('Sending baseurlcheckformobilenumberapi payload: ${jsonEncode(payload)}');
-    
-    final baseurlcheckformobilenumberapiresponse = await http.post(
-      processRequest,
-      headers: <String, String>{
-        'Content-Type': 'application/json; charset=UTF-8',
-        'VMETID':
-            'b9ef2Z51EZRA0tCLWqEohw0r1452zj5wJwNcalUuuyZXzIYoV+4Z7jBHcQo/8AJvd6QoUscVhAtxAkhBWu0uzE5E5tU0D29296JaLPzlNDCmg/yLJahsoqwmeQsW7oZpqGwszS5nRZpW8Dxb2AjhKMspEOWqRqPHd2098qbfOqIlxd11ZG6IkkyTBA4+iaaS7Qurs6zzqRvxwbYml2dJunFSfMMNP0O1UNusbnUFYEW/dOLdEz3Zl8+RmX3l8gE7dcgIfrg8QfHa2kiuZWH+RuG/8RHxR2zLWlje8Hej134O+W3XOWyze6S/YdZPuDruzZOEEU9PiKSbmus4YEzHTw==',
-      },
-      body: jsonEncode(payload),
-    ).timeout(
-      const Duration(seconds: 30),
-      onTimeout: () {
-        throw TimeoutException('Mobile number verification request timed out');
-      },
+    print(
+      'Sending baseurlcheckformobilenumberapi payload: ${jsonEncode(payload)}',
     );
+
+    final baseurlcheckformobilenumberapiresponse = await http
+        .post(
+          processRequest,
+          headers: <String, String>{
+            'Content-Type': 'application/json; charset=UTF-8',
+            'VMETID':
+                'b9ef2Z51EZRA0tCLWqEohw0r1452zj5wJwNcalUuuyZXzIYoV+4Z7jBHcQo/8AJvd6QoUscVhAtxAkhBWu0uzE5E5tU0D29296JaLPzlNDCmg/yLJahsoqwmeQsW7oZpqGwszS5nRZpW8Dxb2AjhKMspEOWqRqPHd2098qbfOqIlxd11ZG6IkkyTBA4+iaaS7Qurs6zzqRvxwbYml2dJunFSfMMNP0O1UNusbnUFYEW/dOLdEz3Zl8+RmX3l8gE7dcgIfrg8QfHa2kiuZWH+RuG/8RHxR2zLWlje8Hej134O+W3XOWyze6S/YdZPuDruzZOEEU9PiKSbmus4YEzHTw==',
+          },
+          body: jsonEncode(payload),
+        )
+        .timeout(
+          const Duration(seconds: 30),
+          onTimeout: () {
+            throw TimeoutException(
+              'Mobile number verification request timed out',
+            );
+          },
+        );
 
     print(
       '🚗 baseurlcheckformobilenumberapiresponse Status API Response Status: ${baseurlcheckformobilenumberapiresponse.statusCode}',
@@ -305,24 +366,26 @@ Future<Map<String, dynamic>> loginpageapi(
     print('Sending login payload: ${jsonEncode(payload)}');
     print('Using VPID: ${baseurlresult?['vpid']?.toString() ?? ''}');
     print('Using BASEURL: ${baseurl ?? ''}');
-    final loginpageapiresponse = await http.post(
-      processRequest,
-      headers: <String, String>{
-        'DEVICETYPE': '2',
-        'Content-Type': 'application/json; charset=UTF-8',
-        'VPID': baseurlresult?['vpid']?.toString() ?? '',
-        "BASEURL": baseurl ?? '',
-        'VPTEMPLATEID': baseurlresult?['vptemplteID']?.toString() ?? '',
-        'VMETID':
-            'jcd3r0UZg4FnqnFKCfAZqwj+d5Y7TJhxN6vIvKsoJIT++90iKP3dELmti79Q+W7aVywvVbhfoF5bdW32p33PbRRTT27Jt3pahRrFzUe5s0jQBoeE0jOraLITDQ6RBv0QoscoOGxL7n0gEWtLE15Bl/HSF2kG5pQYft+ZyF4DNsLf7tGXTz+w/30bv6vMTGmwUIDWqbEet/+5AAjgxEMT/G4kiZifX0eEb3gMxycdMchucGbMkhzK+4bvZKmIjX+z6uz7xqb1SMgPnjKmoqCk8w833K9le4LQ3KSYkcVhyX9B0Q3dDc16JDtpEPTz6b8rTwY8puqlzfuceh5mWogYuA==',
-      },
-      body: jsonEncode(payload),
-    ).timeout(
-      const Duration(seconds: 30),
-      onTimeout: () {
-        throw TimeoutException('Login request timed out');
-      },
-    );
+    final loginpageapiresponse = await http
+        .post(
+          processRequest,
+          headers: <String, String>{
+            'DEVICETYPE': '2',
+            'Content-Type': 'application/json; charset=UTF-8',
+            'VPID': baseurlresult?['vpid']?.toString() ?? '',
+            "BASEURL": baseurl ?? '',
+            'VPTEMPLATEID': baseurlresult?['vptemplteID']?.toString() ?? '',
+            'VMETID':
+                'jcd3r0UZg4FnqnFKCfAZqwj+d5Y7TJhxN6vIvKsoJIT++90iKP3dELmti79Q+W7aVywvVbhfoF5bdW32p33PbRRTT27Jt3pahRrFzUe5s0jQBoeE0jOraLITDQ6RBv0QoscoOGxL7n0gEWtLE15Bl/HSF2kG5pQYft+ZyF4DNsLf7tGXTz+w/30bv6vMTGmwUIDWqbEet/+5AAjgxEMT/G4kiZifX0eEb3gMxycdMchucGbMkhzK+4bvZKmIjX+z6uz7xqb1SMgPnjKmoqCk8w833K9le4LQ3KSYkcVhyX9B0Q3dDc16JDtpEPTz6b8rTwY8puqlzfuceh5mWogYuA==',
+          },
+          body: jsonEncode(payload),
+        )
+        .timeout(
+          const Duration(seconds: 30),
+          onTimeout: () {
+            throw TimeoutException('Login request timed out');
+          },
+        );
 
     print(
       '🚗 loginpageapi Status API Response Status: ${loginpageapiresponse.statusCode}',
