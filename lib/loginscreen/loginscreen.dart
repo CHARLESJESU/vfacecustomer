@@ -9,7 +9,7 @@ import 'package:vface/util/responsive_utils.dart';
 import '../importantvariable/variables.dart';
 import '../API Calls/apicallsmethod.dart' as api;
 
-import 'forgotpassword.dart';
+// import 'forgotpassword.dart';
 import '../Routingscreen/routingscreen.dart';
 import 'loginsqlite/sqlitecodeforlogin.dart';
 
@@ -86,13 +86,12 @@ class _LoginscreenState extends State<Loginscreen> {
     try {
       // Use hardcoded base URL
       final String hardcodedBaseUrl = vfaceproductionbaseurl;
-      print("📊 Using hardcoded base URL: $hardcodedBaseUrl");
 
       // Step 1: Lookup Device and Configuration
       print("📊 Calling lookupdeviceapi API...");
       final lookupResponse = await api.lookupdeviceapi();
 
-      if (lookupResponse['success'] == true && baseurlresult != null) {
+      if (lookupResponse['success'] == true) {
         print(
           "✅ Device lookup and configuration successful. Proceeding to login...",
         );
@@ -101,7 +100,7 @@ class _LoginscreenState extends State<Loginscreen> {
         final loginResponse = await api.loginpageapi(
           loginmobilenumber.text,
           passwordController.text,
-          baseurlresult?['vpid'] ?? 0,
+          vpid ?? 0,
         );
 
         final loginStatusCode = loginResponse['statusCode'] as int;
@@ -319,7 +318,7 @@ class _LoginscreenState extends State<Loginscreen> {
                                     8,
                                   ),
                                 ),
-                                Align(
+                                /* Align(
                                   alignment: Alignment.centerRight,
                                   child: TextButton(
                                     onPressed: () {
@@ -343,7 +342,7 @@ class _LoginscreenState extends State<Loginscreen> {
                                       ),
                                     ),
                                   ),
-                                ),
+                                ), */
                                 SizedBox(height: screenHeight * 0.03),
                                 SizedBox(
                                   width: double.infinity,

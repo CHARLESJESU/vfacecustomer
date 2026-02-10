@@ -9,10 +9,7 @@ import 'package:vface/importantvariable/variables.dart';
 
 Future<Map<String, dynamic>> lookupdeviceapi() async {
   try {
-    final payload = {
-      "baseURL": "vface.vframework.in",
-      "deviceid": "al0KE6bSxRz9J6vmJz6mww==",
-    };
+    final payload = {"deviceid": "al0KE6bSxRz9J6vmJz6mww=="};
     print('🌐 Fetching lookup device...');
 
     final response = await http.post(
@@ -39,18 +36,18 @@ Future<Map<String, dynamic>> lookupdeviceapi() async {
     }
 
     final decodedResponse = jsonDecode(responseBody);
-    baseurlresult = decodedResponse['responseData'];
-    print("🌐 Parsed baseurlresult: $baseurlresult");
+    final responseData = decodedResponse['responseData'];
+    print("🌐 Parsed Device Response: $responseData");
 
-    vpid = baseurlresult?['vpid'] ?? 0;
-    vpoid = baseurlresult?['vpoid'] ?? 0;
-    ssoGroupId = baseurlresult?['ssoGroupId'] ?? 0;
-    vptemplateID = baseurlresult?['vptemplateId'] ?? 0;
+    vpid = responseData?['vpid'] ?? 0;
+    vpoid = responseData?['vpoid'] ?? 0;
+    ssoGroupId = responseData?['ssoGroupId'] ?? 0;
+    vptemplateID = responseData?['vptemplateId'] ?? 0;
 
     return {
       'statusCode': response.statusCode,
       'body': response.body,
-      'success': response.statusCode == 200 && baseurlresult != null,
+      'success': response.statusCode == 200 && responseData != null,
     };
   } catch (e) {
     print('❌ Error in lookupdeviceapi: $e');
@@ -308,60 +305,6 @@ Future<Map<String, dynamic>> changepasswordapi(
   }
 }
 
-Future<Map<String, dynamic>> baseurlcheckformobilenumberapi(
-  String? mobilenumber,
-) async {
-  try {
-    final payload = {
-      "vptemplateId": 42,
-      "mobilenum": mobilenumber,
-      "unitTypeId": 0,
-    };
-    print("🚗🚗🚗🚗🚗 $processRequest");
-    print(
-      'Sending baseurlcheckformobilenumberapi payload: ${jsonEncode(payload)}',
-    );
-
-    final baseurlcheckformobilenumberapiresponse = await http
-        .post(
-          processRequest,
-          headers: <String, String>{
-            'Content-Type': 'application/json; charset=UTF-8',
-            'VMETID':
-                'b9ef2Z51EZRA0tCLWqEohw0r1452zj5wJwNcalUuuyZXzIYoV+4Z7jBHcQo/8AJvd6QoUscVhAtxAkhBWu0uzE5E5tU0D29296JaLPzlNDCmg/yLJahsoqwmeQsW7oZpqGwszS5nRZpW8Dxb2AjhKMspEOWqRqPHd2098qbfOqIlxd11ZG6IkkyTBA4+iaaS7Qurs6zzqRvxwbYml2dJunFSfMMNP0O1UNusbnUFYEW/dOLdEz3Zl8+RmX3l8gE7dcgIfrg8QfHa2kiuZWH+RuG/8RHxR2zLWlje8Hej134O+W3XOWyze6S/YdZPuDruzZOEEU9PiKSbmus4YEzHTw==',
-          },
-          body: jsonEncode(payload),
-        )
-        .timeout(
-          const Duration(seconds: 30),
-          onTimeout: () {
-            throw TimeoutException(
-              'Mobile number verification request timed out',
-            );
-          },
-        );
-
-    print(
-      '🚗 baseurlcheckformobilenumberapiresponse Status API Response Status: ${baseurlcheckformobilenumberapiresponse.statusCode}',
-    );
-    print(
-      '🚗 baseurlcheckformobilenumberapiresponse Status API Response Status: ${payload}',
-    );
-    print(
-      '🚗 baseurlcheckformobilenumberapiresponse Status API Response Body: ${baseurlcheckformobilenumberapiresponse.body}',
-    );
-
-    return {
-      'statusCode': baseurlcheckformobilenumberapiresponse.statusCode,
-      'body': baseurlcheckformobilenumberapiresponse.body,
-      'success': baseurlcheckformobilenumberapiresponse.statusCode == 200,
-    };
-  } catch (e) {
-    print('❌ Error in baseurlcheckformobilenumberapiresponse: $e');
-    return {'statusCode': 0, 'body': 'Error: $e', 'success': false};
-  }
-}
-
 Future<Map<String, dynamic>> loginpageapi(
   String? mobilenumber,
   String? password,
@@ -371,7 +314,7 @@ Future<Map<String, dynamic>> loginpageapi(
     final payload = {"mobileNumber": mobilenumber, "password": password};
     print("🚗🚗🚗🚗🚗 $processRequest");
     print('Sending login payload: ${jsonEncode(payload)}');
-    print('Using VPID: ${baseurlresult?['vpid']?.toString() ?? ''}');
+    print('Using VPID: ${vpid?.toString() ?? ''}');
     print('Using BASEURL: vface.vframework.in');
     final loginpageapiresponse = await http
         .post(
@@ -379,9 +322,9 @@ Future<Map<String, dynamic>> loginpageapi(
           headers: <String, String>{
             'DEVICETYPE': '2',
             'Content-Type': 'application/json; charset=UTF-8',
-            'VPID': baseurlresult?['vpid']?.toString() ?? '',
+            'VPID': vpid?.toString() ?? '',
             "BASEURL": "https://vface.vframework.in",
-            'VPTEMPLATEID': baseurlresult?['vptemplateId']?.toString() ?? '',
+            'VPTEMPLATEID': vptemplateID?.toString() ?? '',
             'VMETID':
                 'jcd3r0UZg4FnqnFKCfAZqwj+d5Y7TJhxN6vIvKsoJIT++90iKP3dELmti79Q+W7aVywvVbhfoF5bdW32p33PbRRTT27Jt3pahRrFzUe5s0jQBoeE0jOraLITDQ6RBv0QoscoOGxL7n0gEWtLE15Bl/HSF2kG5pQYft+ZyF4DNsLf7tGXTz+w/30bv6vMTGmwUIDWqbEet/+5AAjgxEMT/G4kiZifX0eEb3gMxycdMchucGbMkhzK+4bvZKmIjX+z6uz7xqb1SMgPnjKmoqCk8w833K9le4LQ3KSYkcVhyX9B0Q3dDc16JDtpEPTz6b8rTwY8puqlzfuceh5mWogYuA==',
           },
@@ -419,4 +362,78 @@ Future<void> fetchLoginData() async {
     globalloginData = loginMaps.first;
   }
   await db.close();
+}
+
+Future<Map<String, dynamic>> meetinglistapi() async {
+  try {
+    final payload = {
+      "vmid": 0,
+      "meetingStatusId": [0],
+    };
+    print("🚗🚗🚗🚗🚗 $processRequest");
+    print(globalloginData?['vsid']);
+    final meetinglistapiresponse = await http.post(
+      processSessionRequest,
+      headers: <String, String>{
+        'Content-Type': 'application/json; charset=UTF-8',
+        'VMETID':
+            'KY1GwUIU++SKDaOggsYcqEu9yHtNkzYLLFh2pxRHB54vYG3RXd9V5BWDnBfJWVRGloecHDVkyLRH4hDi6gUUy8oVs/131NVuwBomHqO520ss7z1lJLKnNnHzd1aJxUqyNOZlQUZ+u7Vz1eE/O1daOkOtHHVWyQh6dRRTWTnXX6xN/2Dh1PfKnCeF1NiL7V6lriBjScL/gJBtfR7TXThyWUCITObCcT06kDOz2sgKwp+zdxTdB+ZqFGFBvVbXb67Mgx5KiHjvv7pMOqdNLzsta086Dzz5lDhWMynxhPX5BaNd0W9DMR53GIEDUeeQzaK77o/JcuoLlK/ynEXJTKJWAg==',
+        'VSID': globalloginData?['vsid'] ?? "",
+      },
+      body: jsonEncode(payload),
+    );
+
+    print(
+      '🚗meetinglistapiresponse Status API Response Status: ${meetinglistapiresponse.statusCode}',
+    );
+    print('🚗 meetinglistapiresponse Status API Response Status: ${payload}');
+    print(
+      '🚗 meetinglistapiresponse Status API Response Body: ${meetinglistapiresponse.body}',
+    );
+
+    return {
+      'statusCode': meetinglistapiresponse.statusCode,
+      'body': meetinglistapiresponse.body,
+      'success': meetinglistapiresponse.statusCode == 200,
+    };
+  } catch (e) {
+    print('❌ Error in meetinglistapiresponse: $e');
+    return {'statusCode': 0, 'body': 'Error: $e', 'success': false};
+  }
+}
+
+Future<Map<String, dynamic>> servicelistingapi() async {
+  try {
+    final payload = {"vmid": 6804, "vptemplateId": 18, "unitId": 0};
+    print("🚗🚗🚗🚗🚗 $processRequest");
+    print(globalloginData?['vsid']);
+    final servicelistingapiresponse = await http.post(
+      processSessionRequest,
+      headers: <String, String>{
+        'Content-Type': 'application/json; charset=UTF-8',
+        'VMETID':
+            'HlvyrHXzmi5dB09nvLNO3TWj65ghuwK5WsFhOcSNmhvhgEJ122LPeJvPWhUbdM4M/Ed9XXoiT1N+jZpjjgRiKzsrdpeBbgfUyHohkaJDJATnZgD/VTlnqSMsneMeTZehR9SBWZFgbldR/wrLoTiZJhCbVA4StFFwVYvPzogDfqO+my2PIXNtWLACu56LbCkV+tN4y/pxPzHOBYwpft9zhmNYKuW7YI6jHod0KQLKCAieljY4HGjZ2Q5uKFXrpK9WheLEdAry/0pF62fzI46RKc88RQE/BDXOLn6sFdpDo6M5g8M7I1Z+WdjIQlwyl6bpaRwNGB0z8m6EoZNUvMdy1Q==',
+      },
+      body: jsonEncode(payload),
+    );
+
+    print(
+      '🚗servicelistingapiresponse Status API Response Status: ${servicelistingapiresponse.statusCode}',
+    );
+    print(
+      '🚗 servicelistingapiresponse Status API Response Status: ${payload}',
+    );
+    print(
+      '🚗 servicelistingapiresponse Status API Response Body: ${servicelistingapiresponse.body}',
+    );
+
+    return {
+      'statusCode': servicelistingapiresponse.statusCode,
+      'body': servicelistingapiresponse.body,
+      'success': servicelistingapiresponse.statusCode == 200,
+    };
+  } catch (e) {
+    print('❌ Error in servicelistingapiresponse: $e');
+    return {'statusCode': 0, 'body': 'Error: $e', 'success': false};
+  }
 }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:vface/util/responsive_utils.dart';
 import 'package:vface/importantvariable/variables.dart';
+import 'package:permission_handler/permission_handler.dart';
 
 class TimeTrackingPage extends StatefulWidget {
   const TimeTrackingPage({super.key});
@@ -34,17 +35,59 @@ class _TimeTrackingPageState extends State<TimeTrackingPage> {
       );
   }
 
-  void _handleTimeSelection(int type) {
-    setState(() {
-      if (_selectedType == type) {
+  Future<void> _handleTimeSelection(int type) async {
+    if (_selectedType == type) {
+      setState(() {
         _selectedType = 0;
         _showWebView = false;
-      } else {
+      });
+      return;
+    }
+
+    // Check camera permission
+    var status = await Permission.camera.status;
+    if (!status.isGranted) {
+      status = await Permission.camera.request();
+    }
+
+    if (status.isGranted) {
+      setState(() {
         _selectedType = type;
         _showWebView = true;
         _loadUrl();
+      });
+    } else if (status.isPermanentlyDenied) {
+      if (mounted) {
+        showDialog(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: const Text('Camera Permission'),
+            content: const Text(
+              'Camera permission is required for face recognition. Please enable it in settings.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text('Cancel'),
+              ),
+              TextButton(
+                onPressed: () {
+                  openAppSettings();
+                  Navigator.pop(context);
+                },
+                child: const Text('Settings'),
+              ),
+            ],
+          ),
+        );
       }
-    });
+    } else {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Camera permission is required')),
+        );
+      }
+    }
   }
 
   void _loadUrl() {
