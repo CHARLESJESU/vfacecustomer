@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
+import 'package:webview_flutter_android/webview_flutter_android.dart';
 import 'package:vface/util/responsive_utils.dart';
 import 'package:vface/importantvariable/variables.dart';
+import 'package:permission_handler/permission_handler.dart';
+import 'dart:io' show Platform;
 
 class FaceRegistrationPage extends StatefulWidget {
   const FaceRegistrationPage({super.key});
@@ -14,6 +17,7 @@ class _FaceRegistrationPageState extends State<FaceRegistrationPage> {
   late final WebViewController _controller;
 
   bool _showWebView = false;
+  bool _permissionDenied = false;
 
   @override
   void initState() {
@@ -31,23 +35,81 @@ class _FaceRegistrationPageState extends State<FaceRegistrationPage> {
           onWebResourceError: (WebResourceError error) {},
         ),
       );
+
+    // Handle camera permission requests for Android WebView
+    if (Platform.isAndroid) {
+      final androidController = _controller.platform as AndroidWebViewController;
+      androidController.setOnPlatformPermissionRequest(
+        (PlatformWebViewPermissionRequest request) async {
+          await request.grant();
+        },
+      );
+    }
+
+    // Check permission and load URL automatically
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _checkPermissionAndLoad();
+    });
   }
 
-  void _handleInTime() {
-    setState(() {
-      _showWebView = true;
-    });
-    String url = "https://$vfaceproductionbaseurl/register_page?vSID=$vSID&vpoId=$vpoid&attendanceTypeId=0&activityId=0&attendanceStatus=0&vbpId=0&vpTemplateId=$vptemplateID";
-    print("In Time URL: $url");
-    _controller.loadRequest(Uri.parse(url));
+  Future<void> _checkPermissionAndLoad() async {
+    // Check camera permission
+    var status = await Permission.camera.status;
+    if (!status.isGranted) {
+      status = await Permission.camera.request();
+    }
+
+    if (status.isGranted) {
+      if (mounted) {
+        setState(() {
+          _showWebView = true;
+          _loadUrl();
+        });
+      }
+    } else if (status.isPermanentlyDenied) {
+      if (mounted) {
+        setState(() {
+          _permissionDenied = true;
+        });
+        showDialog(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: const Text('Camera Permission'),
+            content: const Text(
+              'Camera permission is required for face registration. Please enable it in settings.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text('Cancel'),
+              ),
+              TextButton(
+                onPressed: () {
+                  openAppSettings();
+                  Navigator.pop(context);
+                },
+                child: const Text('Settings'),
+              ),
+            ],
+          ),
+        );
+      }
+    } else {
+      if (mounted) {
+        setState(() {
+          _permissionDenied = true;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Camera permission is required')),
+        );
+      }
+    }
   }
 
-  void _handleOutTime() {
-    setState(() {
-      _showWebView = true;
-    });
-    String url = "https://$vfaceproductionbaseurl/register_page?vSID=$vSID&vpoId=$vpoid&attendanceTypeId=0&activityId=0&attendanceStatus=0&vbpId=0&vpTemplateId=$vptemplateID";
-    print("Out Time URL: $url");
+  void _loadUrl() {
+    String url =
+        "https://$vfaceproductionbaseurl/register_page?vSID=$vSID&vpoId=$vpoid&attendanceTypeId=0&activityId=0&attendanceStatus=0&vbpId=0&vpTemplateId=$vptemplateID";
+    print("Face Registration URL: $url");
     _controller.loadRequest(Uri.parse(url));
   }
 
@@ -56,7 +118,10 @@ class _FaceRegistrationPageState extends State<FaceRegistrationPage> {
     return Scaffold(
       backgroundColor: const Color(0xFFF5F5F5),
       appBar: AppBar(
-        title: const Text('Face Registration', style: TextStyle(color: Colors.black)),
+        title: const Text(
+          'Face Registration',
+          style: TextStyle(color: Colors.black),
+        ),
         backgroundColor: Colors.white,
         elevation: 0,
         iconTheme: const IconThemeData(color: Colors.black),
@@ -69,28 +134,6 @@ class _FaceRegistrationPageState extends State<FaceRegistrationPage> {
         padding: EdgeInsets.all(ResponsiveUtils.getPadding(context, 20)),
         child: Column(
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: _buildTimeButton(
-                    context,
-                    'In Time',
-                    Icons.login,
-                    _handleInTime,
-                  ),
-                ),
-                SizedBox(width: ResponsiveUtils.getWidth(context) * 0.04),
-                Expanded(
-                  child: _buildTimeButton(
-                    context,
-                    'Out Time',
-                    Icons.logout,
-                    _handleOutTime,
-                  ),
-                ),
-              ],
-            ),
-            SizedBox(height: ResponsiveUtils.getHeight(context) * 0.03),
             Expanded(
               child: Container(
                 decoration: BoxDecoration(
@@ -103,64 +146,16 @@ class _FaceRegistrationPageState extends State<FaceRegistrationPage> {
                         borderRadius: BorderRadius.circular(12),
                         child: WebViewWidget(controller: _controller),
                       )
-                    : const Center(
-                        child: Text('Select In Time or Out Time'),
-                      ),
+                    : _permissionDenied
+                    ? const Center(
+                        child: Text(
+                          'Camera permission is required to register',
+                        ),
+                      )
+                    : const Center(child: CircularProgressIndicator()),
               ),
             ),
           ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildTimeButton(
-    BuildContext context,
-    String label,
-    IconData icon,
-    VoidCallback? onPressed,
-  ) {
-    return Container(
-      height: 60,
-      decoration: BoxDecoration(
-        gradient: onPressed != null
-            ? const LinearGradient(
-                colors: [Color(0xFF42A5F5), Color(0xFF1565C0)],
-                begin: Alignment.centerLeft,
-                end: Alignment.centerRight,
-              )
-            : null,
-        color: onPressed == null ? Colors.grey : null,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: onPressed != null
-            ? [
-                BoxShadow(
-                  color: Colors.blue.withOpacity(0.3),
-                  blurRadius: 8,
-                  offset: const Offset(0, 4),
-                )
-              ]
-            : [],
-      ),
-      child: ElevatedButton.icon(
-        onPressed: onPressed,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: Colors.transparent,
-          disabledBackgroundColor: Colors.transparent,
-          shadowColor: Colors.transparent,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-          elevation: 0,
-        ),
-        icon: Icon(icon, color: Colors.white),
-        label: Text(
-          label,
-          style: const TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.bold,
-            color: Colors.white,
-          ),
         ),
       ),
     );

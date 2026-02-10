@@ -6,11 +6,12 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:vface/Colorcodes/colorcode.dart';
 import 'package:vface/util/responsive_utils.dart';
 
-
 import '../importantvariable/variables.dart';
 import '../API Calls/apicallsmethod.dart' as api;
-import 'loginpage/baseurllistedpage.dart';
-import 'loginpage/loginpassword.dart';
+
+// import 'forgotpassword.dart';
+import '../Routingscreen/routingscreen.dart';
+import 'loginsqlite/sqlitecodeforlogin.dart';
 
 class Loginscreen extends StatefulWidget {
   const Loginscreen({super.key});
@@ -20,7 +21,9 @@ class Loginscreen extends StatefulWidget {
 }
 
 class _LoginscreenState extends State<Loginscreen> {
+  final TextEditingController passwordController = TextEditingController();
   bool _isLoading = false;
+  bool _obscureText = true;
   String _appVersion = '';
 
   @override
@@ -64,11 +67,15 @@ class _LoginscreenState extends State<Loginscreen> {
     );
   }
 
-  Future<void> checkMobileNumber() async {
-    print("checkMobileNumber() called📊📊📊📊📊📊📊📊📊📊📊📊📊📊📊📊");
+  Future<void> performLogin() async {
+    print("performLogin() called📊📊📊📊📊📊📊📊📊📊📊📊📊📊📊📊");
 
     if (loginmobilenumber.text.isEmpty) {
       showmessage(context, "Please enter mobile number", "ok");
+      return;
+    }
+    if (passwordController.text.isEmpty) {
+      showmessage(context, "Please enter password", "ok");
       return;
     }
 
@@ -77,135 +84,80 @@ class _LoginscreenState extends State<Loginscreen> {
     });
 
     try {
-      final response = await api.baseurlcheckformobilenumberapi(
-        loginmobilenumber.text,
-      );
-      print(
-        "Mobile number check API response:📊📊📊📊📊📊📊📊📊📊📊📊📊📊📊$response",
-      );
+      // Use hardcoded base URL
+      final String hardcodedBaseUrl = vfaceproductionbaseurl;
 
-      final statusCode = response['statusCode'] as int;
-      final responseBodyString = response['body'] as String;
+      // Step 1: Lookup Device and Configuration
+      print("📊 Calling lookupdeviceapi API...");
+      final lookupResponse = await api.lookupdeviceapi();
 
-      print("API status: $statusCode");
+      if (lookupResponse['success'] == true) {
+        print(
+          "✅ Device lookup and configuration successful. Proceeding to login...",
+        );
 
-      // Print response body in chunks to avoid truncation
-      print("API response length: ${responseBodyString.length}");
-      const chunkSize = 800;
-      for (int i = 0; i < responseBodyString.length; i += chunkSize) {
-        final end = (i + chunkSize < responseBodyString.length)
-            ? i + chunkSize
-            : responseBodyString.length;
-        final chunk = responseBodyString.substring(i, end);
-        print("API response chunk ${(i ~/ chunkSize) + 1}: $chunk");
-      }
+        // Step 2: Perform Login
+        final loginResponse = await api.loginpageapi(
+          loginmobilenumber.text,
+          passwordController.text,
+          vpid ?? 0,
+        );
 
-      setState(() {
-        _isLoading = false;
-      });
+        final loginStatusCode = loginResponse['statusCode'] as int;
+        final loginResponseBodyString = loginResponse['body'] as String;
 
-      if (statusCode == 200) {
-        try {
-          final responseBody = json.decode(responseBodyString);
+        setState(() {
+          _isLoading = false;
+        });
 
-          // Extract baseURL list from responseData
-          List<Map<String, dynamic>> baseUrlList = [];
-          if (responseBody['responseData'] != null) {
-            var responseData = responseBody['responseData'];
-            if (responseData is List) {
-              // If responseData is a list
-              for (var item in responseData) {
-                if (item['baseURL'] != null) {
-                  baseUrlList.add({
-                    'baseURL': item['baseURL'],
-                    'vpid': item['vpid'] ?? 0,
-                    'companyName': item['companyName'] ?? '',
-                    'unitName': item['unitName'] ?? '',
-                  });
-                }
-              }
-            } else if (responseData is Map) {
-              // If responseData is a single object
-              if (responseData['baseURL'] != null) {
-                baseUrlList.add({
-                  'baseURL': responseData['baseURL'],
-                  'vpid': responseData['vpid'] ?? 0,
-                  'companyName': responseData['companyName'] ?? '',
-                  'unitName': responseData['unitName'] ?? '',
-                });
-              }
-            }
-          }
+        if (loginStatusCode == 200) {
+          final loginResponseBodyData = json.decode(loginResponseBodyString);
 
-          print("📊 Extracted BaseURL List: $baseUrlList");
-
-          // Navigate based on baseURL count
-          if (baseUrlList.isEmpty) {
-            showmessage(
-              context,
-              "No companies found for this mobile number",
-              "ok",
+          if (loginResponseBodyData != null &&
+              loginResponseBodyData['responseData'] != null) {
+            // Save complete login response data to SQLite
+            print('🔄 Saving login response data...');
+            await LoginSQLiteHelper.saveLoginResponseData(
+              loginResponseBodyData,
+              loginmobilenumber.text,
+              passwordController.text,
             );
-          } else if (baseUrlList.length == 1) {
-            // If only one baseURL, call baseurl API and navigate to password screen
-            print("📊 Single baseURL found, calling baseurl API...");
-            await api.baseurl(baseUrlList[0]['baseURL']);
-            print("masssa ${baseUrlList[0]['baseURL']}");
-            if (baseurlresult != null) {
-              print("✅ baseurlresult loaded successfully");
-              Navigator.push(
+            print('✅ Login response data saved successfully');
+
+            if (mounted) {
+              Navigator.pushReplacement(
                 context,
-                MaterialPageRoute(
-                  builder: (context) => LoginPasswordScreen(
-                    mobileNumber: loginmobilenumber.text,
-                    baseURL: baseUrlList[0]['baseURL'] ?? '',
-                    vpid: baseUrlList[0]['vpid'] ?? 0,
-                    companyName: baseUrlList[0]['companyName'] ?? 
-                                baseUrlList[0]['unitName'] ?? 
-                                'Login',
-                  ),
-                ),
-              );
-            } else {
-              print("❌ baseurlresult is null");
-              showmessage(
-                context,
-                "Failed to load base URL. Please try again.",
-                "ok",
+                MaterialPageRoute(builder: (context) => const RoutingScreen()),
               );
             }
           } else {
-            // If multiple baseURLs, navigate to list page
-            print("📊 Multiple baseURLs found, navigating to list page...");
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (context) => BaseUrlListedPage(
-                  baseUrlList: baseUrlList,
-                  mobileNumber: loginmobilenumber.text,
-                ),
-              ),
-            );
+            showmessage(context, "Invalid response from server", "ok");
           }
-        } catch (e) {
-          print("Error parsing response: $e");
-          showmessage(context, "Failed to process response", "ok");
+        } else {
+          try {
+            final errorBody = json.decode(loginResponseBodyString);
+            showmessage(
+              context,
+              errorBody?['errordescription'] ?? "Login failed",
+              "ok",
+            );
+          } catch (e) {
+            showmessage(context, "Login failed", "ok");
+          }
         }
       } else {
-        try {
-          final errorBody = json.decode(responseBodyString);
-          showmessage(
-            context,
-            errorBody?['errordescription'] ?? "Failed to verify mobile number",
-            "ok",
-          );
-        } catch (e) {
-          print("Error parsing error response: $e");
-          showmessage(context, "Failed to verify mobile number", "ok");
-        }
+        setState(() {
+          _isLoading = false;
+        });
+        print("❌ Failed lookup device api");
+        showmessage(
+          context,
+          "Failed to lookup device. Please try again.",
+          "ok",
+        );
       }
     } catch (e) {
-      print("Error in checkMobileNumber(): $e");
+      print("Error in performLogin(): $e");
       setState(() {
         _isLoading = false;
       });
@@ -215,6 +167,7 @@ class _LoginscreenState extends State<Loginscreen> {
 
   @override
   void dispose() {
+    passwordController.dispose();
     super.dispose();
   }
 
@@ -324,6 +277,73 @@ class _LoginscreenState extends State<Loginscreen> {
                                   ),
                                 ),
                                 SizedBox(height: screenHeight * 0.03),
+                                TextFormField(
+                                  controller: passwordController,
+                                  obscureText: _obscureText,
+                                  decoration: InputDecoration(
+                                    labelText: 'Password',
+                                    prefixIcon: Icon(
+                                      Icons.lock,
+                                      color: Color(0xFFF5AE08),
+                                    ),
+                                    suffixIcon: IconButton(
+                                      icon: Icon(
+                                        _obscureText
+                                            ? Icons.visibility_off
+                                            : Icons.visibility,
+                                        color: Colors.grey,
+                                      ),
+                                      onPressed: () {
+                                        setState(() {
+                                          _obscureText = !_obscureText;
+                                        });
+                                      },
+                                    ),
+                                    labelStyle: TextStyle(
+                                      fontSize: ResponsiveUtils.getFontSize(
+                                        context,
+                                        15,
+                                      ),
+                                      fontWeight: FontWeight.w500,
+                                      color: Colors.grey,
+                                    ),
+                                    border: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                  ),
+                                ),
+                                SizedBox(
+                                  height: ResponsiveUtils.getPadding(
+                                    context,
+                                    8,
+                                  ),
+                                ),
+                                /* Align(
+                                  alignment: Alignment.centerRight,
+                                  child: TextButton(
+                                    onPressed: () {
+                                      Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (context) =>
+                                              const ForgetPasswordScreen(),
+                                        ),
+                                      );
+                                    },
+                                    child: Text(
+                                      'Forgot Password?',
+                                      style: TextStyle(
+                                        color: Color(0xFFF5AE08),
+                                        fontWeight: FontWeight.w500,
+                                        fontSize: ResponsiveUtils.getFontSize(
+                                          context,
+                                          14,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ), */
+                                SizedBox(height: screenHeight * 0.03),
                                 SizedBox(
                                   width: double.infinity,
                                   height: screenHeight * 0.07,
@@ -331,7 +351,7 @@ class _LoginscreenState extends State<Loginscreen> {
                                     onPressed: _isLoading
                                         ? null
                                         : () {
-                                            checkMobileNumber();
+                                            performLogin();
                                           },
                                     style:
                                         ElevatedButton.styleFrom(
@@ -377,7 +397,7 @@ class _LoginscreenState extends State<Loginscreen> {
                                                     MainAxisAlignment.center,
                                                 children: [
                                                   Text(
-                                                    'Continue',
+                                                    'Login',
                                                     style: TextStyle(
                                                       color: Colors.white,
                                                       fontSize:
