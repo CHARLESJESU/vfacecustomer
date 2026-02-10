@@ -27,9 +27,11 @@ int? vbpid;
 int? ssoGroupId;
 int? vptemplateID;
 String? emailOrPhone;
-String hosteliaproductionbaseurl = "myadmin.hostelian.com"; //main
-String hosteliadevbaseurl = "hostelian.vframework.in";
-String hosteliprobaseurl = "myadmin.hostelian.com";
+
+String vfacedevbaseurl = "devvface.vframework.in";
+String vfaceprobaseurl = "vface.vframework.in";
+String vfaceproductionbaseurl = vfaceprobaseurl;
+String? vSID;
 final processRequest = Uri.parse(
   'https://vgate.vframework.in/vgateapi/processRequest',
 );

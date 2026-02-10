@@ -26,7 +26,7 @@ class LoginSQLiteHelper {
 
       final db = await openDatabase(
         dbPath,
-        version: 5,
+        version: 6,
         onCreate: (Database db, int version) async {
           print('🆕 onCreate: Creating login_data table...');
           await _createLoginTable(db);
@@ -43,7 +43,9 @@ class LoginSQLiteHelper {
       );
 
       // Test database connectivity
-      final tables = await db.rawQuery("SELECT name FROM sqlite_master WHERE type='table'");
+      final tables = await db.rawQuery(
+        "SELECT name FROM sqlite_master WHERE type='table'",
+      );
       print('📋 Available tables: $tables');
 
       return db;
@@ -111,10 +113,13 @@ class LoginSQLiteHelper {
           profileImage TEXT,
           platformlogo TEXT,
           password TEXT,
+          vptemplateID INTEGER,
           login_date TEXT
         )
       ''');
-      print('✅ SQLite login_data table created/verified successfully with new structure');
+      print(
+        '✅ SQLite login_data table created/verified successfully with new structure',
+      );
     } catch (e) {
       print('❌ Error creating login_data table: $e');
       rethrow;
@@ -132,7 +137,8 @@ class LoginSQLiteHelper {
       await _createLoginTable(db); // Ensure table exists
 
       // Extract response data
-      final responseData = responseBody['responseData'] as Map<String, dynamic>? ?? {};
+      final responseData =
+          responseBody['responseData'] as Map<String, dynamic>? ?? {};
 
       // Helper to extract a value from responseData or top-level responseBody,
       // trying multiple key variants (different casings) and returning a fallback.
@@ -167,66 +173,129 @@ class LoginSQLiteHelper {
           'disabledReason': getStringField(['disabledReason']),
           'vpid': (responseData['vpid'] ?? responseBody['vpid']) is int
               ? (responseData['vpid'] ?? responseBody['vpid'])
-              : int.tryParse((responseData['vpid'] ?? responseBody['vpid'] ?? '').toString()) ?? 0,
+              : int.tryParse(
+                      (responseData['vpid'] ?? responseBody['vpid'] ?? '')
+                          .toString(),
+                    ) ??
+                    0,
           'vmid': responseData['vmid'] ?? responseBody['vmid'] ?? 0,
           'mobileNumber': getStringField(['mobileNumber'], mobileNumber),
           'roleHierachy': getStringField(['roleHierachy']),
           'companyName': getStringField(['companyName']),
           'subscribedService': getStringField(['subscribedService']),
-          'subscribedServiceMenuHierarchy': jsonEncode(responseData['subscribedServiceMenuHierarchy'] ?? responseBody['subscribedServiceMenuHierarchy'] ?? {}),
+          'subscribedServiceMenuHierarchy': jsonEncode(
+            responseData['subscribedServiceMenuHierarchy'] ??
+                responseBody['subscribedServiceMenuHierarchy'] ??
+                {},
+          ),
           'vuid': responseData['vuid'] ?? responseBody['vuid'] ?? 0,
-          'invalidPasswordAttempts': responseData['invalidPasswordAttempts'] ?? responseBody['invalidPasswordAttempts'] ?? 0,
+          'invalidPasswordAttempts':
+              responseData['invalidPasswordAttempts'] ??
+              responseBody['invalidPasswordAttempts'] ??
+              0,
           'rolemenu': getStringField(['rolemenu']),
           'createdDate': getStringField(['createdDate']),
           'mtypeId': responseData['mtypeId'] ?? responseBody['mtypeId'] ?? 0,
-          'rootCompId': responseData['rootCompId'] ?? responseBody['rootCompId'] ?? 0,
+          'rootCompId':
+              responseData['rootCompId'] ?? responseBody['rootCompId'] ?? 0,
           'createdBy': getStringField(['createdBy']),
           'email': getStringField(['email']),
-          'subscribedServiceMenus': jsonEncode(responseData['subscribedServiceMenus'] ?? responseBody['subscribedServiceMenus'] ?? {}),
+          'subscribedServiceMenus': jsonEncode(
+            responseData['subscribedServiceMenus'] ??
+                responseBody['subscribedServiceMenus'] ??
+                {},
+          ),
           'status': responseData['status'] ?? responseBody['status'] ?? 0,
-          'ssoGroupId': responseData['ssoGroupId'] ?? responseBody['ssoGroupId'] ?? 0,
+          'ssoGroupId':
+              responseData['ssoGroupId'] ?? responseBody['ssoGroupId'] ?? 0,
           'statusCode': getStringField(['statusCode', 'statuscode']),
-          'statusdescription': getStringField(['statusdescription', 'statusDescription']),
+          'statusdescription': getStringField([
+            'statusdescription',
+            'statusDescription',
+          ]),
           'errorCode': getStringField(['errorCode', 'errorcode']),
           'errordescription': getStringField(['errordescription']),
           'errorType': getStringField(['errorType', 'errortype']),
           'vsid': getStringField(['vsid']),
-          'vmTypeId': responseData['vmTypeId'] ?? responseBody['vmTypeId'] ?? responseBody['vmTypeid'] ?? 0,
+          'vmTypeId':
+              responseData['vmTypeId'] ??
+              responseBody['vmTypeId'] ??
+              responseBody['vmTypeid'] ??
+              0,
           'vpoid': getField(['vpoid', 'vpoId', 'vpoID'], 0) ?? 0,
           'vbpid': getField(['vbpid', 'vbpId', 'vbpid'], 0) ?? 0,
           'vsubid': responseData['vsubid'] ?? responseBody['vsubid'] ?? 0,
           'vdistid': responseData['vdistid'] ?? responseBody['vdistid'] ?? 0,
           'walletId': responseData['walletId'] ?? responseBody['walletId'] ?? 0,
-          'commissionGroupId': responseData['commissionGroupId'] ?? responseBody['commissionGroupId'] ?? 0,
+          'commissionGroupId':
+              responseData['commissionGroupId'] ??
+              responseBody['commissionGroupId'] ??
+              0,
           'unitName': getStringField(['unitName']),
           'vcid': responseData['vcid'] ?? responseBody['vcid'] ?? 0,
-          'idcardurl': getStringField(['idcardurl', 'idCardUrl', 'idCardurl', 'idcardUrl']),
+          'idcardurl': getStringField([
+            'idcardurl',
+            'idCardUrl',
+            'idCardurl',
+            'idcardUrl',
+          ]),
           'designation': getStringField(['designation']),
-          'designationId': responseData['designationId'] ?? responseBody['designationId'] ?? 0,
+          'designationId':
+              responseData['designationId'] ??
+              responseBody['designationId'] ??
+              0,
           'vpidpo': responseData['vpidpo'] ?? responseBody['vpidpo'] ?? 0,
           'vpidbp': responseData['vpidbp'] ?? responseBody['vpidbp'] ?? 0,
           'ceoid': responseData['ceoid'] ?? responseBody['ceoid'] ?? 0,
-          'unitTypeid': responseData['unitTypeid'] ?? responseBody['unitTypeid'] ?? 0,
+          'unitTypeid':
+              responseData['unitTypeid'] ?? responseBody['unitTypeid'] ?? 0,
           'messages': getStringField(['messages']),
           'unitid': responseData['unitid'] ?? responseBody['unitid'] ?? 0,
           'subUnitName': getStringField(['subUnitName']),
-          'subUnitid': responseData['subUnitid'] ?? responseBody['subUnitid'] ?? 0,
-          'profileImage': getStringField(['profileImage', 'profileimage', 'profile_image']),
-          'platformlogo': getStringField(['platformlogo', 'platformLogo', 'platform_logo']),
+          'subUnitid':
+              responseData['subUnitid'] ?? responseBody['subUnitid'] ?? 0,
+          'profileImage': getStringField([
+            'profileImage',
+            'profileimage',
+            'profile_image',
+          ]),
+          'platformlogo': getStringField([
+            'platformlogo',
+            'platformLogo',
+            'platform_logo',
+          ]),
           'password': password,
+          'vptemplateID': vptemplateID ?? 0,
           'login_date': DateTime.now().toIso8601String(),
         };
 
         globalloginData = loginData;
 
+        // Populate global variables immediately for the current session
+        vSID = loginData['vsid'];
+        vpoid = loginData['vpoid'];
+        vpid = loginData['vpid'];
+        vbpid = loginData['vbpid'];
+        // vptemplateID is already a global variable, but if we are restoring from DB or getting from somewhere else, we might want to set it.
+        // However, here we are SAVING it. If it was null, we saved 0.
+        // But importantly, if we just logged in, vptemplateID was already set by baseurl API call.
+        // vSID is the critical one missing.
+        print(
+          '✅ Global variables updated: vSID=$vSID, vpoid=$vpoid, vpid=$vpid, vptemplateID=$vptemplateID',
+        );
+
         // Pretty-print the global login data so the console shows full structure
         try {
-          final pretty = const JsonEncoder.withIndent('  ').convert(globalloginData);
+          final pretty = const JsonEncoder.withIndent(
+            '  ',
+          ).convert(globalloginData);
           final msg = 'Global login data set (pretty):\n$pretty';
           // Print in small chunks to avoid truncation in Android logcat / Flutter logs
           const int chunkSize = 200;
           for (var i = 0; i < msg.length; i += chunkSize) {
-            final end = (i + chunkSize < msg.length) ? i + chunkSize : msg.length;
+            final end = (i + chunkSize < msg.length)
+                ? i + chunkSize
+                : msg.length;
             debugPrint(msg.substring(i, end), wrapWidth: 1024);
           }
         } catch (e) {
@@ -234,7 +303,9 @@ class LoginSQLiteHelper {
           final msg = 'Global login data set: $globalloginData';
           const int chunkSize = 200;
           for (var i = 0; i < msg.length; i += chunkSize) {
-            final end = (i + chunkSize < msg.length) ? i + chunkSize : msg.length;
+            final end = (i + chunkSize < msg.length)
+                ? i + chunkSize
+                : msg.length;
             debugPrint(msg.substring(i, end), wrapWidth: 1024);
           }
         }
@@ -255,8 +326,12 @@ class LoginSQLiteHelper {
         );
 
         if (savedData.isNotEmpty) {
-          print('🎉 Login response data saved to SQLite successfully with ID: $insertResult');
-          print('🔍 Verification - Name: ${savedData.first['fname']}, Email: ${savedData.first['email']}');
+          print(
+            '🎉 Login response data saved to SQLite successfully with ID: $insertResult',
+          );
+          print(
+            '🔍 Verification - Name: ${savedData.first['fname']}, Email: ${savedData.first['email']}',
+          );
         } else {
           print('⚠️ Warning: Data verification failed after insert');
         }
@@ -312,4 +387,3 @@ class LoginSQLiteHelper {
     }
   }
 }
-
