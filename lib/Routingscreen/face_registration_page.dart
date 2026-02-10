@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
+import 'package:webview_flutter_android/webview_flutter_android.dart';
 import 'package:vface/util/responsive_utils.dart';
 import 'package:vface/importantvariable/variables.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'dart:io' show Platform;
 
 class FaceRegistrationPage extends StatefulWidget {
   const FaceRegistrationPage({super.key});
@@ -33,6 +35,16 @@ class _FaceRegistrationPageState extends State<FaceRegistrationPage> {
           onWebResourceError: (WebResourceError error) {},
         ),
       );
+
+    // Handle camera permission requests for Android WebView
+    if (Platform.isAndroid) {
+      final androidController = _controller.platform as AndroidWebViewController;
+      androidController.setOnPlatformPermissionRequest(
+        (PlatformWebViewPermissionRequest request) async {
+          await request.grant();
+        },
+      );
+    }
 
     // Check permission and load URL automatically
     WidgetsBinding.instance.addPostFrameCallback((_) {

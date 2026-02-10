@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:webview_flutter/webview_flutter.dart';
+import 'package:webview_flutter_android/webview_flutter_android.dart';
 import 'package:vface/util/responsive_utils.dart';
 import 'package:vface/importantvariable/variables.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'dart:io' show Platform;
 
 class TimeTrackingPage extends StatefulWidget {
   const TimeTrackingPage({super.key});
@@ -33,6 +35,17 @@ class _TimeTrackingPageState extends State<TimeTrackingPage> {
           onWebResourceError: (WebResourceError error) {},
         ),
       );
+
+    // Handle camera permission requests for Android WebView
+    if (Platform.isAndroid) {
+      final androidController = _controller.platform as AndroidWebViewController;
+      androidController.setOnPlatformPermissionRequest(
+        (PlatformWebViewPermissionRequest request) async {
+          // Grant all requested permissions (camera, microphone, etc.)
+          await request.grant();
+        },
+      );
+    }
   }
 
   Future<void> _handleTimeSelection(int type) async {
