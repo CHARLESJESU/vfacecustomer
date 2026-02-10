@@ -88,18 +88,19 @@ class _LoginscreenState extends State<Loginscreen> {
       final String hardcodedBaseUrl = vfaceproductionbaseurl;
       print("📊 Using hardcoded base URL: $hardcodedBaseUrl");
 
-      // Step 1: Fetch base URL configuration
-      print("📊 Calling fetchBaseUrl API...");
-      final baseUrlResponse = await api.fetchBaseUrl(hardcodedBaseUrl);
+      // Step 1: Lookup Device and Configuration
+      print("📊 Calling lookupdeviceapi API...");
+      final lookupResponse = await api.lookupdeviceapi();
 
-      if (baseUrlResponse['success'] == true && baseurlresult != null) {
-        print("✅ Base URL configuration loaded. Proceeding to login...");
+      if (lookupResponse['success'] == true && baseurlresult != null) {
+        print(
+          "✅ Device lookup and configuration successful. Proceeding to login...",
+        );
 
         // Step 2: Perform Login
         final loginResponse = await api.loginpageapi(
           loginmobilenumber.text,
           passwordController.text,
-          "https://${hardcodedBaseUrl}",
           baseurlresult?['vpid'] ?? 0,
         );
 
@@ -149,10 +150,10 @@ class _LoginscreenState extends State<Loginscreen> {
         setState(() {
           _isLoading = false;
         });
-        print("❌ Failed to load base URL configuration");
+        print("❌ Failed lookup device api");
         showmessage(
           context,
-          "Failed to load configuration. Please check base URL in variables.dart",
+          "Failed to lookup device. Please try again.",
           "ok",
         );
       }
