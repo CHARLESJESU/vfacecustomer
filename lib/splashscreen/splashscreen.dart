@@ -6,7 +6,7 @@ import 'package:vface/Colorcodes/colorcode.dart';
 import 'package:vface/Routingscreen/routingscreen.dart';
 import 'package:vface/util/responsive_utils.dart';
 import '../importantvariable/variables.dart';
-import '../loginscreen/loginscreen.dart';
+import '../loginscreen/device_registration.dart';
 import '../service/update_service.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -90,7 +90,9 @@ class _SplashScreenState extends State<SplashScreen>
           if (mounted) {
             Navigator.pushReplacement(
               context,
-              MaterialPageRoute(builder: (context) => const Loginscreen()),
+              MaterialPageRoute(
+                builder: (context) => const DeviceRegistrationScreen(),
+              ),
             );
           }
         } else {
@@ -109,7 +111,9 @@ class _SplashScreenState extends State<SplashScreen>
         if (mounted) {
           Navigator.pushReplacement(
             context,
-            MaterialPageRoute(builder: (context) => const Loginscreen()),
+            MaterialPageRoute(
+              builder: (context) => const DeviceRegistrationScreen(),
+            ),
           );
         }
       }
@@ -119,7 +123,9 @@ class _SplashScreenState extends State<SplashScreen>
       if (mounted) {
         Navigator.pushReplacement(
           context,
-          MaterialPageRoute(builder: (context) => const Loginscreen()),
+          MaterialPageRoute(
+            builder: (context) => const DeviceRegistrationScreen(),
+          ),
         );
       }
     }

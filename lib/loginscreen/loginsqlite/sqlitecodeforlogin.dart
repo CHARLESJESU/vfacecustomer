@@ -265,7 +265,13 @@ class LoginSQLiteHelper {
             'platform_logo',
           ]),
           'password': password,
-          'vptemplateID': vptemplateID ?? 0,
+          'vptemplateID':
+              getField([
+                'vptemplateID',
+                'vptemplateId',
+                'vpTemplateId',
+              ], vptemplateID) ??
+              0,
           'login_date': DateTime.now().toIso8601String(),
         };
 
@@ -276,6 +282,8 @@ class LoginSQLiteHelper {
         vpoid = loginData['vpoid'];
         vpid = loginData['vpid'];
         vbpid = loginData['vbpid'];
+        vmid = loginData['vmid'];
+        vptemplateID = loginData['vptemplateID'];
         // vptemplateID is already a global variable, but if we are restoring from DB or getting from somewhere else, we might want to set it.
         // However, here we are SAVING it. If it was null, we saved 0.
         // But importantly, if we just logged in, vptemplateID was already set by baseurl API call.
