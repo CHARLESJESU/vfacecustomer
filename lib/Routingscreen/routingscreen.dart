@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:sqflite/sqflite.dart';
-import 'package:path/path.dart' as path;
 import 'package:vface/util/responsive_utils.dart';
 import '../Colorcodes/colorcode.dart';
 import '../loginscreen/loginscreen.dart';
 import 'face_registration_page.dart';
 import 'time_tracking_page.dart';
 import '../API Calls/apicallsmethod.dart' as api;
+import '../loginscreen/loginsqlite/sqlitecodeforlogin.dart';
 
 class RoutingScreen extends StatefulWidget {
   final int initialIndex;
@@ -40,15 +39,8 @@ class _RoutingScreenState extends State<RoutingScreen> {
 
   Future<void> _performLogout() async {
     try {
-      // Delete login_data from SQLite database
-      final databasePath = await getDatabasesPath();
-      final dbPath = path.join(databasePath, 'hostelia_login.db');
-      final database = await openDatabase(dbPath);
-
-      // Delete all records from login_data table
-      await database.delete('login_data');
-      await database.close();
-
+      // Clear only login data, preserving device registration
+      await LoginSQLiteHelper.clearLoginData();
       print('Login data cleared successfully');
     } catch (e) {
       print('Error clearing login data: $e');

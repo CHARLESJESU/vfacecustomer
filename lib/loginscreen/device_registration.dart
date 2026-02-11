@@ -4,6 +4,7 @@ import 'package:vface/importantvariable/variables.dart';
 import 'package:vface/util/responsive_utils.dart';
 import '../API Calls/apicallsmethod.dart' as api;
 import 'loginscreen.dart';
+import 'loginsqlite/sqlitecodeforlogin.dart';
 
 class DeviceRegistrationScreen extends StatefulWidget {
   const DeviceRegistrationScreen({super.key});
@@ -48,6 +49,9 @@ class _DeviceRegistrationScreenState extends State<DeviceRegistrationScreen> {
       final response = await api.lookupdeviceapi(deviceId);
 
       if (response['success'] == true) {
+        // Store device ID permanently in SQLite
+        await LoginSQLiteHelper.saveDeviceID(deviceId);
+
         if (mounted) {
           Navigator.pushReplacement(
             context,

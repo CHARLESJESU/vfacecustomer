@@ -26,19 +26,22 @@ class LoginSQLiteHelper {
 
       final db = await openDatabase(
         dbPath,
-        version: 6,
+        version: 7,
         onCreate: (Database db, int version) async {
-          print('🆕 onCreate: Creating login_data table...');
+          print('🆕 onCreate: Creating tables...');
           await _createLoginTable(db);
+          await _createDeviceTable(db);
         },
         onOpen: (Database db) async {
-          print('📂 onOpen: Ensuring login_data table exists...');
+          print('📂 onOpen: Ensuring tables exist...');
           await _createLoginTable(db);
+          await _createDeviceTable(db);
         },
         onUpgrade: (Database db, int oldVersion, int newVersion) async {
-          print('⬆️ onUpgrade: Recreating login_data table...');
-          await db.execute('DROP TABLE IF EXISTS login_data');
-          await _createLoginTable(db);
+          print('⬆️ onUpgrade: Upgrading database...');
+          if (oldVersion < 7) {
+            await _createDeviceTable(db);
+          }
         },
       );
 
@@ -58,7 +61,6 @@ class LoginSQLiteHelper {
   // Helper method to create login_data table
   static Future<void> _createLoginTable(Database db) async {
     try {
-      await db.execute('DROP TABLE IF EXISTS login_data');
       // Create table with columns matching the provided login response keys
       await db.execute('''
         CREATE TABLE IF NOT EXISTS login_data (
@@ -117,11 +119,26 @@ class LoginSQLiteHelper {
           login_date TEXT
         )
       ''');
-      print(
-        '✅ SQLite login_data table created/verified successfully with new structure',
-      );
+      print('✅ SQLite login_data table created/verified successfully');
     } catch (e) {
       print('❌ Error creating login_data table: $e');
+      rethrow;
+    }
+  }
+
+  // Helper method to create device_info table
+  static Future<void> _createDeviceTable(Database db) async {
+    try {
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS device_info (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          device_id TEXT UNIQUE,
+          registered_date TEXT
+        )
+      ''');
+      print('✅ SQLite device_info table created/verified successfully');
+    } catch (e) {
+      print('❌ Error creating device_info table: $e');
       rethrow;
     }
   }
@@ -392,6 +409,39 @@ class LoginSQLiteHelper {
       await _database!.close();
       _database = null;
       print('🔒 Database connection closed');
+    }
+  }
+
+  // Save device ID to SQLite
+  static Future<void> saveDeviceID(String deviceId) async {
+    try {
+      final db = await database;
+      await db.insert('device_info', {
+        'device_id': deviceId,
+        'registered_date': DateTime.now().toIso8601String(),
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
+      print('📱 Device ID saved to SQLite: $deviceId');
+    } catch (e) {
+      print('❌ Error saving device ID: $e');
+    }
+  }
+
+  // Get device ID from SQLite
+  static Future<String?> getDeviceID() async {
+    try {
+      final db = await database;
+      final List<Map<String, dynamic>> maps = await db.query(
+        'device_info',
+        limit: 1,
+      );
+
+      if (maps.isNotEmpty) {
+        return maps.first['device_id'] as String?;
+      }
+      return null;
+    } catch (e) {
+      print('❌ Error retrieving device ID: $e');
+      return null;
     }
   }
 }

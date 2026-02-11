@@ -32,10 +32,28 @@ Future<Map<String, dynamic>> lookupdeviceapi(String? deviceid) async {
     print("🌐 Parsed Device Response: $responseData");
 
     if (response.statusCode == 200 && responseData != null) {
-      vpid = responseData?['vpid'] ?? 0;
-      vpoid = responseData?['vpoid'] ?? 0;
-      ssoGroupId = responseData?['ssoGroupId'] ?? 0;
-      vptemplateID = responseData?['vptemplateId'] ?? 0;
+      // Robust key extraction
+      dynamic getVal(List<String> keys) {
+        for (var key in keys) {
+          if (responseData[key] != null) return responseData[key];
+        }
+        return 0;
+      }
+
+      vpid = getVal(['vpid', 'vPid', 'VPID']);
+      vpoid = getVal(['vpoid', 'vpoId', 'vpoID', 'VPOID']);
+      ssoGroupId = getVal(['ssoGroupId', 'ssogroupId', 'SSOGroupId']);
+      vptemplateID = getVal([
+        'vptemplateId',
+        'vptemplateID',
+        'vptemplteID',
+        'vpTemplateId',
+        'vptemplateid',
+      ]);
+
+      print(
+        '📱 Device Config Updated: vpid=$vpid, vptemplateID=$vptemplateID, vpoid=$vpoid',
+      );
     }
 
     return {
@@ -147,7 +165,11 @@ Future<void> baseurl(String? baseurl) async {
         vpid = baseurlresult?['vpid'] ?? 0;
         vpoid = baseurlresult?['vpoid'] ?? 0;
         ssoGroupId = baseurlresult?['ssoGroupId'] ?? 0;
-        vptemplateID = baseurlresult?['vptemplteID'] ?? 0;
+        vptemplateID =
+            baseurlresult?['vptemplateID'] ??
+            baseurlresult?['vptemplateId'] ??
+            baseurlresult?['vptemplteID'] ??
+            0;
       } else {
         print('Invalid base URL response structure');
       }
