@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:sqflite/sqflite.dart';
-import 'package:path/path.dart' as path;
 import 'package:vface/util/responsive_utils.dart';
 import '../Colorcodes/colorcode.dart';
 import '../loginscreen/loginscreen.dart';
 import 'face_registration_page.dart';
 import 'time_tracking_page.dart';
+import '../API Calls/apicallsmethod.dart' as api;
+import '../loginscreen/loginsqlite/sqlitecodeforlogin.dart';
 
 class RoutingScreen extends StatefulWidget {
   final int initialIndex;
@@ -39,20 +39,8 @@ class _RoutingScreenState extends State<RoutingScreen> {
 
   Future<void> _performLogout() async {
     try {
-      // Delete login_data from SQLite database
-      final databasePath = await getDatabasesPath();
-      final dbPath = path.join(
-        databasePath,
-        'hostelia_login.db',
-      );
-      final database = await openDatabase(
-        dbPath,
-      );
-
-      // Delete all records from login_data table
-      await database.delete('login_data');
-      await database.close();
-
+      // Clear only login data, preserving device registration
+      await LoginSQLiteHelper.clearLoginData();
       print('Login data cleared successfully');
     } catch (e) {
       print('Error clearing login data: $e');
@@ -62,9 +50,7 @@ class _RoutingScreenState extends State<RoutingScreen> {
     if (mounted) {
       Navigator.pushReplacement(
         context,
-        MaterialPageRoute(
-          builder: (context) => const Loginscreen(),
-        ),
+        MaterialPageRoute(builder: (context) => const Loginscreen()),
       );
     }
   }
@@ -75,28 +61,30 @@ class _RoutingScreenState extends State<RoutingScreen> {
       onWillPop: () async {
         // If on home page, show logout confirmation
         if (_currentIndex == 0) {
-          final shouldLogout = await showDialog<bool>(
-            context: context,
-            builder: (BuildContext context) {
-              return AlertDialog(
-                title: const Text('Are you sure you want to log out?'),
-                actions: [
-                  TextButton(
-                    onPressed: () => Navigator.of(context).pop(false),
-                    child: const Text('Cancel'),
-                  ),
-                  TextButton(
-                    onPressed: () => Navigator.of(context).pop(true),
-                    child: const Text(
-                      'Log Out',
-                      style: TextStyle(color: Colors.red),
-                    ),
-                  ),
-                ],
-              );
-            },
-          ) ?? false;
-          
+          final shouldLogout =
+              await showDialog<bool>(
+                context: context,
+                builder: (BuildContext context) {
+                  return AlertDialog(
+                    title: const Text('Are you sure you want to log out?'),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.of(context).pop(false),
+                        child: const Text('Cancel'),
+                      ),
+                      TextButton(
+                        onPressed: () => Navigator.of(context).pop(true),
+                        child: const Text(
+                          'Log Out',
+                          style: TextStyle(color: Colors.red),
+                        ),
+                      ),
+                    ],
+                  );
+                },
+              ) ??
+              false;
+
           if (shouldLogout) {
             await _performLogout();
           }
@@ -250,8 +238,54 @@ class SettingsScreen extends StatelessWidget {
   }
 }
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  bool _isLoadingData = false;
+  Map<String, dynamic>? _serviceData;
+
+  @override
+  void initState() {
+    super.initState();
+    _fetchHomeData();
+  }
+
+  Future<void> _fetchHomeData() async {
+    setState(() {
+      _isLoadingData = true;
+    });
+
+    try {
+      print('🏠 Fetching home page data...');
+
+      // Call service listing API
+      final serviceResponse = await api.servicelistingapi();
+
+      print('✅ Service Listing API Status: ${serviceResponse['statusCode']}');
+
+      if (mounted) {
+        setState(() {
+          if (serviceResponse['success'] == true) {
+            _serviceData = serviceResponse['responseData'];
+            print('📊 Service Data: $_serviceData');
+          }
+        });
+      }
+    } catch (e) {
+      print('❌ Error fetching home data: $e');
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoadingData = false;
+        });
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -260,39 +294,58 @@ class HomeScreen extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: const Color(0xFFF5F5F5),
-      body: SingleChildScrollView(
-        child: Padding(
-          padding: EdgeInsets.all(ResponsiveUtils.getPadding(context, 16)),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Face Registration Card
-              _buildFaceRegistrationCard(context, screenWidth, screenHeight),
-              
-              SizedBox(height: ResponsiveUtils.getPadding(context, 24)),
-              
-              // Regular Attendance Section
-              _buildRegularAttendanceSection(context, screenWidth),
-              
-              SizedBox(height: ResponsiveUtils.getPadding(context, 24)),
-              
-              // Active Meetings Section
-              _buildActiveMeetingsSection(context, screenWidth),
-              
-              SizedBox(height: ResponsiveUtils.getPadding(context, 24)),
-              
-              // Active Callsheets Section
-              _buildActiveCallsheetsSection(context, screenWidth),
-              
-              SizedBox(height: ResponsiveUtils.getPadding(context, 16)),
-            ],
+      body: RefreshIndicator(
+        onRefresh: _fetchHomeData,
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          child: Padding(
+            padding: EdgeInsets.all(ResponsiveUtils.getPadding(context, 16)),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (_isLoadingData)
+                  const Padding(
+                    padding: EdgeInsets.only(bottom: 16.0),
+                    child: LinearProgressIndicator(
+                      backgroundColor: Colors.transparent,
+                      valueColor: AlwaysStoppedAnimation<Color>(
+                        AppColors.hostelianyellow,
+                      ),
+                    ),
+                  ),
+                // Face Registration Card
+                _buildFaceRegistrationCard(context, screenWidth, screenHeight),
+
+                // Regular Attendance Section
+                if (_serviceData != null &&
+                    _serviceData?['offManAttendance'] == 1) ...[
+                  _buildRegularAttendanceSection(context, screenWidth),
+                  SizedBox(height: ResponsiveUtils.getPadding(context, 24)),
+                ],
+
+                // Active Meetings and Callsheets Section
+                if (_serviceData?['meetingManager'] == 1) ...[
+                  // Active Meetings Section
+                  _buildActiveMeetingsSection(context, screenWidth),
+                  SizedBox(height: ResponsiveUtils.getPadding(context, 24)),
+
+                  // Active Callsheets Section
+                  _buildActiveCallsheetsSection(context, screenWidth),
+                  SizedBox(height: ResponsiveUtils.getPadding(context, 16)),
+                ],
+              ],
+            ),
           ),
         ),
       ),
     );
   }
 
-  Widget _buildFaceRegistrationCard(BuildContext context, double screenWidth, double screenHeight) {
+  Widget _buildFaceRegistrationCard(
+    BuildContext context,
+    double screenWidth,
+    double screenHeight,
+  ) {
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
@@ -337,7 +390,7 @@ class HomeScreen extends StatelessWidget {
               ),
             ),
           ),
-          
+
           Padding(
             padding: EdgeInsets.all(ResponsiveUtils.getPadding(context, 20)),
             child: Column(
@@ -351,15 +404,11 @@ class HomeScreen extends StatelessWidget {
                     color: Colors.white.withOpacity(0.3),
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: const Icon(
-                    Icons.face,
-                    color: Colors.white,
-                    size: 30,
-                  ),
+                  child: const Icon(Icons.face, color: Colors.white, size: 30),
                 ),
-                
+
                 SizedBox(height: ResponsiveUtils.getPadding(context, 16)),
-                
+
                 // Title
                 Text(
                   'Face Registration',
@@ -369,20 +418,21 @@ class HomeScreen extends StatelessWidget {
                     color: Colors.white,
                   ),
                 ),
-                
+
                 SizedBox(height: ResponsiveUtils.getPadding(context, 8)),
-                
+
                 // Subtitle
-                
                 SizedBox(height: ResponsiveUtils.getPadding(context, 20)),
-                
+
                 // Button
                 ElevatedButton(
                   onPressed: () {
                     // Navigate to face registration
                     Navigator.push(
                       context,
-                      MaterialPageRoute(builder: (context) => const FaceRegistrationPage()),
+                      MaterialPageRoute(
+                        builder: (context) => const FaceRegistrationPage(),
+                      ),
                     );
                   },
                   style: ElevatedButton.styleFrom(
@@ -420,7 +470,10 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildRegularAttendanceSection(BuildContext context, double screenWidth) {
+  Widget _buildRegularAttendanceSection(
+    BuildContext context,
+    double screenWidth,
+  ) {
     return GestureDetector(
       onTap: () {
         // Navigate to Regular Attendance page
@@ -466,8 +519,6 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-
-
   Widget _buildActiveMeetingsSection(BuildContext context, double screenWidth) {
     return Column(
       children: [
@@ -503,9 +554,9 @@ class HomeScreen extends StatelessWidget {
             ),
           ],
         ),
-        
+
         SizedBox(height: ResponsiveUtils.getPadding(context, 12)),
-        
+
         // Meeting Card
         _buildMeetingCard(
           context,
@@ -519,7 +570,14 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildMeetingCard(BuildContext context, String title, String time, String participants, IconData icon, Color color) {
+  Widget _buildMeetingCard(
+    BuildContext context,
+    String title,
+    String time,
+    String participants,
+    IconData icon,
+    Color color,
+  ) {
     return GestureDetector(
       onTap: () {
         Navigator.push(
@@ -528,85 +586,84 @@ class HomeScreen extends StatelessWidget {
         );
       },
       child: Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: ListTile(
-        contentPadding: EdgeInsets.symmetric(
-          horizontal: ResponsiveUtils.getPadding(context, 16),
-          vertical: ResponsiveUtils.getPadding(context, 8),
-        ),
-        leading: Container(
-          width: 48,
-          height: 48,
-          decoration: BoxDecoration(
-            color: color.withOpacity(0.1),
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Icon(
-            icon,
-            color: color,
-            size: 24,
-          ),
-        ),
-        title: Text(
-          title,
-          style: TextStyle(
-            fontSize: ResponsiveUtils.getFontSize(context, 16),
-            fontWeight: FontWeight.bold,
-            color: Colors.black87,
-          ),
-        ),
-        subtitle: Row(
-          children: [
-            Icon(
-              Icons.access_time,
-              size: ResponsiveUtils.getIconSize(context, 14),
-              color: Colors.grey[600],
-            ),
-            const SizedBox(width: 4),
-            Text(
-              time,
-              style: TextStyle(
-                fontSize: ResponsiveUtils.getFontSize(context, 12),
-                color: Colors.grey[600],
-              ),
-            ),
-            const SizedBox(width: 12),
-            Icon(
-              Icons.person,
-              size: ResponsiveUtils.getIconSize(context, 14),
-              color: Colors.grey[600],
-            ),
-            const SizedBox(width: 4),
-            Text(
-              participants,
-              style: TextStyle(
-                fontSize: ResponsiveUtils.getFontSize(context, 12),
-                color: Colors.grey[600],
-              ),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.05),
+              blurRadius: 10,
+              offset: const Offset(0, 2),
             ),
           ],
         ),
-        trailing: Icon(
-          Icons.arrow_forward_ios,
-          size: ResponsiveUtils.getIconSize(context, 16),
-          color: Colors.grey[400],
+        child: ListTile(
+          contentPadding: EdgeInsets.symmetric(
+            horizontal: ResponsiveUtils.getPadding(context, 16),
+            vertical: ResponsiveUtils.getPadding(context, 8),
+          ),
+          leading: Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              color: color.withOpacity(0.1),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(icon, color: color, size: 24),
+          ),
+          title: Text(
+            title,
+            style: TextStyle(
+              fontSize: ResponsiveUtils.getFontSize(context, 16),
+              fontWeight: FontWeight.bold,
+              color: Colors.black87,
+            ),
+          ),
+          subtitle: Row(
+            children: [
+              Icon(
+                Icons.access_time,
+                size: ResponsiveUtils.getIconSize(context, 14),
+                color: Colors.grey[600],
+              ),
+              const SizedBox(width: 4),
+              Text(
+                time,
+                style: TextStyle(
+                  fontSize: ResponsiveUtils.getFontSize(context, 12),
+                  color: Colors.grey[600],
+                ),
+              ),
+              const SizedBox(width: 12),
+              Icon(
+                Icons.person,
+                size: ResponsiveUtils.getIconSize(context, 14),
+                color: Colors.grey[600],
+              ),
+              const SizedBox(width: 4),
+              Text(
+                participants,
+                style: TextStyle(
+                  fontSize: ResponsiveUtils.getFontSize(context, 12),
+                  color: Colors.grey[600],
+                ),
+              ),
+            ],
+          ),
+          trailing: Icon(
+            Icons.arrow_forward_ios,
+            size: ResponsiveUtils.getIconSize(context, 16),
+            color: Colors.grey[400],
+          ),
         ),
-      ),
       ),
     );
   }
 
-  Widget _buildActiveCallsheetsSection(BuildContext context, double screenWidth) {
+  Widget _buildActiveCallsheetsSection(
+    BuildContext context,
+    double screenWidth,
+  ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -619,9 +676,9 @@ class HomeScreen extends StatelessWidget {
             color: Colors.black87,
           ),
         ),
-        
+
         SizedBox(height: ResponsiveUtils.getPadding(context, 12)),
-        
+
         // Callsheet Cards
         _buildCallsheetCard(
           context,
@@ -632,9 +689,9 @@ class HomeScreen extends StatelessWidget {
           const Color(0xFFFF9800),
           const Color(0xFFFF9800),
         ),
-        
+
         SizedBox(height: ResponsiveUtils.getPadding(context, 12)),
-        
+
         _buildCallsheetCard(
           context,
           'Deep Cleaning Audit',
@@ -648,7 +705,15 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildCallsheetCard(BuildContext context, String title, String status, String id, IconData icon, Color iconColor, Color statusColor) {
+  Widget _buildCallsheetCard(
+    BuildContext context,
+    String title,
+    String status,
+    String id,
+    IconData icon,
+    Color iconColor,
+    Color statusColor,
+  ) {
     return GestureDetector(
       onTap: () {
         Navigator.push(
@@ -657,73 +722,70 @@ class HomeScreen extends StatelessWidget {
         );
       },
       child: Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: ListTile(
-        contentPadding: EdgeInsets.symmetric(
-          horizontal: ResponsiveUtils.getPadding(context, 16),
-          vertical: ResponsiveUtils.getPadding(context, 8),
-        ),
-        leading: Container(
-          width: 48,
-          height: 48,
-          decoration: BoxDecoration(
-            color: iconColor.withOpacity(0.1),
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Icon(
-            icon,
-            color: iconColor,
-            size: 24,
-          ),
-        ),
-        title: Text(
-          title,
-          style: TextStyle(
-            fontSize: ResponsiveUtils.getFontSize(context, 16),
-            fontWeight: FontWeight.bold,
-            color: Colors.black87,
-          ),
-        ),
-        subtitle: Row(
-          children: [
-            Text(
-              status,
-              style: TextStyle(
-                fontSize: ResponsiveUtils.getFontSize(context, 12),
-                color: statusColor,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Text(
-              'ID: $id',
-              style: TextStyle(
-                fontSize: ResponsiveUtils.getFontSize(context, 12),
-                color: Colors.grey[600],
-              ),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.05),
+              blurRadius: 10,
+              offset: const Offset(0, 2),
             ),
           ],
         ),
-        trailing: Icon(
-          Icons.arrow_forward_ios,
-          size: ResponsiveUtils.getIconSize(context, 16),
-          color: Colors.grey[400],
+        child: ListTile(
+          contentPadding: EdgeInsets.symmetric(
+            horizontal: ResponsiveUtils.getPadding(context, 16),
+            vertical: ResponsiveUtils.getPadding(context, 8),
+          ),
+          leading: Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              color: iconColor.withOpacity(0.1),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(icon, color: iconColor, size: 24),
+          ),
+          title: Text(
+            title,
+            style: TextStyle(
+              fontSize: ResponsiveUtils.getFontSize(context, 16),
+              fontWeight: FontWeight.bold,
+              color: Colors.black87,
+            ),
+          ),
+          subtitle: Row(
+            children: [
+              Text(
+                status,
+                style: TextStyle(
+                  fontSize: ResponsiveUtils.getFontSize(context, 12),
+                  color: statusColor,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Text(
+                'ID: $id',
+                style: TextStyle(
+                  fontSize: ResponsiveUtils.getFontSize(context, 12),
+                  color: Colors.grey[600],
+                ),
+              ),
+            ],
+          ),
+          trailing: Icon(
+            Icons.arrow_forward_ios,
+            size: ResponsiveUtils.getIconSize(context, 16),
+            color: Colors.grey[400],
+          ),
         ),
-      ),
       ),
     );
   }
 }
+
 class RegularAttendancePage extends StatelessWidget {
   const RegularAttendancePage({super.key});
 
@@ -740,10 +802,7 @@ class RegularAttendancePage extends StatelessWidget {
         ),
         title: const Text(
           'Regular Attendance',
-          style: TextStyle(
-            color: Colors.black87,
-            fontWeight: FontWeight.bold,
-          ),
+          style: TextStyle(color: Colors.black87, fontWeight: FontWeight.bold),
         ),
         centerTitle: true,
       ),

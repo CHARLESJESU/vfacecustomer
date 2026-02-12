@@ -38,12 +38,13 @@ class _FaceRegistrationPageState extends State<FaceRegistrationPage> {
 
     // Handle camera permission requests for Android WebView
     if (Platform.isAndroid) {
-      final androidController = _controller.platform as AndroidWebViewController;
-      androidController.setOnPlatformPermissionRequest(
-        (PlatformWebViewPermissionRequest request) async {
-          await request.grant();
-        },
-      );
+      final androidController =
+          _controller.platform as AndroidWebViewController;
+      androidController.setOnPlatformPermissionRequest((
+        PlatformWebViewPermissionRequest request,
+      ) async {
+        await request.grant();
+      });
     }
 
     // Check permission and load URL automatically
