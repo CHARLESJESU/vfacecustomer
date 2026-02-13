@@ -4,6 +4,7 @@ import 'package:webview_flutter_android/webview_flutter_android.dart';
 import 'package:vface/util/responsive_utils.dart';
 import 'package:vface/importantvariable/variables.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:vface/Colorcodes/colorcode.dart';
 import 'dart:io' show Platform;
 
 class TimeTrackingPage extends StatefulWidget {
@@ -38,13 +39,14 @@ class _TimeTrackingPageState extends State<TimeTrackingPage> {
 
     // Handle camera permission requests for Android WebView
     if (Platform.isAndroid) {
-      final androidController = _controller.platform as AndroidWebViewController;
-      androidController.setOnPlatformPermissionRequest(
-        (PlatformWebViewPermissionRequest request) async {
-          // Grant all requested permissions (camera, microphone, etc.)
-          await request.grant();
-        },
-      );
+      final androidController =
+          _controller.platform as AndroidWebViewController;
+      androidController.setOnPlatformPermissionRequest((
+        PlatformWebViewPermissionRequest request,
+      ) async {
+        // Grant all requested permissions (camera, microphone, etc.)
+        await request.grant();
+      });
     }
   }
 
@@ -125,7 +127,7 @@ class _TimeTrackingPageState extends State<TimeTrackingPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F5F5),
+      backgroundColor: AppColors.backgroundGray,
       appBar: AppBar(
         title: const Text(
           'Time Tracking',
@@ -201,12 +203,15 @@ class _TimeTrackingPageState extends State<TimeTrackingPage> {
         gradient: onPressed != null
             ? (isSelected
                   ? const LinearGradient(
-                      colors: [Color(0xFFF5AE08), Color(0xFFFFD700)],
+                      colors: [
+                        AppColors.primarySkyBlue,
+                        AppColors.vfacelightblue,
+                      ],
                       begin: Alignment.centerLeft,
                       end: Alignment.centerRight,
                     )
                   : const LinearGradient(
-                      colors: [Color(0xFF42A5F5), Color(0xFF1565C0)],
+                      colors: [AppColors.lightBlue, AppColors.darkBlue],
                       begin: Alignment.centerLeft,
                       end: Alignment.centerRight,
                     ))
@@ -214,7 +219,7 @@ class _TimeTrackingPageState extends State<TimeTrackingPage> {
         color: onPressed == null ? Colors.grey : null,
         borderRadius: BorderRadius.circular(12),
         border: isSelected
-            ? Border.all(color: const Color(0xFFF5AE08), width: 3)
+            ? Border.all(color: AppColors.primarySkyBlue, width: 3)
             : null,
         boxShadow: onPressed != null
             ? [

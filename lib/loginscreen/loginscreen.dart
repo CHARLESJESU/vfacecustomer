@@ -166,8 +166,8 @@ class _LoginscreenState extends State<Loginscreen> {
                   child: Column(
                     children: [
                       Container(
-                        width: screenWidth * 0.22,
-                        height: screenWidth * 0.22,
+                        width: screenWidth * 0.32,
+                        height: screenWidth * 0.32,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
                           boxShadow: [
@@ -182,19 +182,7 @@ class _LoginscreenState extends State<Loginscreen> {
                           child: Image.asset(hostelialogo, fit: BoxFit.cover),
                         ),
                       ),
-                      SizedBox(height: ResponsiveUtils.getPadding(context, 12)),
-                      Text(
-                        'Vface',
-                        style: TextStyle(
-                          fontSize: ResponsiveUtils.getFontSize(
-                            context,
-                            20.625,
-                          ),
-                          fontWeight: FontWeight.bold,
-                          color: Color(0xFFF5AE08),
-                          letterSpacing: 1.2,
-                        ),
-                      ),
+                      SizedBox(height: ResponsiveUtils.getPadding(context, 6)),
                     ],
                   ),
                 ),
@@ -227,7 +215,7 @@ class _LoginscreenState extends State<Loginscreen> {
                                       18.75,
                                     ),
                                     fontWeight: FontWeight.bold,
-                                    color: AppColors.hostelianyellow,
+                                    color: AppColors.primarySkyBlue,
                                   ),
                                 ),
                                 SizedBox(height: screenHeight * 0.04),
@@ -238,7 +226,7 @@ class _LoginscreenState extends State<Loginscreen> {
                                     labelText: 'Mobile Number',
                                     prefixIcon: Icon(
                                       Icons.phone,
-                                      color: Color(0xFFF5AE08),
+                                      color: AppColors.primarySkyBlue,
                                     ),
                                     labelStyle: TextStyle(
                                       fontSize: ResponsiveUtils.getFontSize(
@@ -261,7 +249,7 @@ class _LoginscreenState extends State<Loginscreen> {
                                     labelText: 'Password',
                                     prefixIcon: Icon(
                                       Icons.lock,
-                                      color: Color(0xFFF5AE08),
+                                      color: AppColors.primarySkyBlue,
                                     ),
                                     suffixIcon: IconButton(
                                       icon: Icon(
@@ -357,8 +345,8 @@ class _LoginscreenState extends State<Loginscreen> {
                                       decoration: BoxDecoration(
                                         gradient: LinearGradient(
                                           colors: [
-                                            Color(0xFFF5AE08),
-                                            Color(0xFFFFD700),
+                                            AppColors.primarySkyBlue,
+                                            AppColors.vfacelightblue,
                                           ],
                                         ),
                                         borderRadius: BorderRadius.circular(18),

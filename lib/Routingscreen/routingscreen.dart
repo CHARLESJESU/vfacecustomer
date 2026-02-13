@@ -22,7 +22,7 @@ class _RoutingScreenState extends State<RoutingScreen> {
   // Professional color palette
   static const Color _backgroundColor = Colors.white;
   static const Color _navBarColor = Colors.white;
-  static const Color _selectedColor = AppColors.hostelianyellow;
+  static const Color _selectedColor = AppColors.primarySkyBlue;
   static const Color _unselectedColor = AppColors.cinefoblue2;
 
   @override
@@ -163,7 +163,7 @@ class AttendanceScreen extends StatelessWidget {
           Icon(
             Icons.check_circle,
             size: ResponsiveUtils.getIconSize(context, 80),
-            color: AppColors.hostelianyellow,
+            color: AppColors.primarySkyBlue,
           ),
           SizedBox(height: ResponsiveUtils.getHeight(context) * 0.02),
           Text(
@@ -192,7 +192,7 @@ class ProfileScreen extends StatelessWidget {
           Icon(
             Icons.person,
             size: ResponsiveUtils.getIconSize(context, 80),
-            color: AppColors.hostelianyellow,
+            color: AppColors.primarySkyBlue,
           ),
           SizedBox(height: ResponsiveUtils.getHeight(context) * 0.02),
           Text(
@@ -221,7 +221,7 @@ class SettingsScreen extends StatelessWidget {
           Icon(
             Icons.settings,
             size: ResponsiveUtils.getIconSize(context, 80),
-            color: AppColors.hostelianyellow,
+            color: AppColors.primarySkyBlue,
           ),
           SizedBox(height: ResponsiveUtils.getHeight(context) * 0.02),
           Text(
@@ -293,7 +293,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final screenHeight = ResponsiveUtils.getHeight(context);
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F5F5),
+      backgroundColor: AppColors.backgroundGray,
       body: RefreshIndicator(
         onRefresh: _fetchHomeData,
         child: SingleChildScrollView(
@@ -309,7 +309,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     child: LinearProgressIndicator(
                       backgroundColor: Colors.transparent,
                       valueColor: AlwaysStoppedAnimation<Color>(
-                        AppColors.hostelianyellow,
+                        AppColors.primarySkyBlue,
                       ),
                     ),
                   ),
@@ -350,14 +350,14 @@ class _HomeScreenState extends State<HomeScreen> {
       width: double.infinity,
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [Color(0xFFFF9800), Color(0xFFFFB74D)],
+          colors: [AppColors.primarySkyBlue, AppColors.vfacelightblue],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
-            color: Colors.orange.withOpacity(0.3),
+            color: AppColors.accentBlue,
             blurRadius: 15,
             offset: const Offset(0, 5),
           ),
@@ -437,7 +437,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: Colors.white,
-                    foregroundColor: const Color(0xFFFF9800),
+                    foregroundColor: AppColors.primarySkyBlue,
                     elevation: 0,
                     padding: EdgeInsets.symmetric(
                       horizontal: ResponsiveUtils.getPadding(context, 24),
@@ -540,7 +540,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 vertical: ResponsiveUtils.getPadding(context, 4),
               ),
               decoration: BoxDecoration(
-                color: const Color(0xFFE53935),
+                color: AppColors.liveRed,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Text(
@@ -564,7 +564,7 @@ class _HomeScreenState extends State<HomeScreen> {
           '10:30 AM',
           '8 Joined',
           Icons.groups,
-          const Color(0xFF5C6BC0),
+          AppColors.indigo,
         ),
       ],
     );
@@ -686,8 +686,8 @@ class _HomeScreenState extends State<HomeScreen> {
           'IN PROGRESS',
           '#4402',
           Icons.assignment,
-          const Color(0xFFFF9800),
-          const Color(0xFFFF9800),
+          AppColors.primarySkyBlue,
+          AppColors.primarySkyBlue,
         ),
 
         SizedBox(height: ResponsiveUtils.getPadding(context, 12)),
@@ -792,7 +792,7 @@ class RegularAttendancePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F5F5),
+      backgroundColor: AppColors.backgroundGray,
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0,

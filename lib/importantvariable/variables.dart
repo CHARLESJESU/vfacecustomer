@@ -38,4 +38,4 @@ final processRequest = Uri.parse(
 final processSessionRequest = Uri.parse(
   'https://vgate.vframework.in/vgateapi/processSessionRequest',
 );
-String hostelialogo = 'assets/Vlabs Logo.png';
+String hostelialogo = 'assets/vface-logo.png';

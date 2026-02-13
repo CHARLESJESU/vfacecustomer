@@ -115,7 +115,7 @@ class _DeviceRegistrationScreenState extends State<DeviceRegistrationScreen> {
                   style: TextStyle(
                     fontSize: 24,
                     fontWeight: FontWeight.bold,
-                    color: Color(0xFF1A1F36),
+                    color: AppColors.darkNavy,
                     letterSpacing: 1.2,
                   ),
                 ),
@@ -126,7 +126,7 @@ class _DeviceRegistrationScreenState extends State<DeviceRegistrationScreen> {
                   style: TextStyle(
                     fontSize: 28,
                     fontWeight: FontWeight.w800,
-                    color: Color(0xFF1F2937),
+                    color: AppColors.headingText,
                   ),
                   textAlign: TextAlign.center,
                 ),
@@ -136,7 +136,7 @@ class _DeviceRegistrationScreenState extends State<DeviceRegistrationScreen> {
                   'Please link your Vface hardware device to continue setup.',
                   style: TextStyle(
                     fontSize: 15,
-                    color: Color(0xFF6B7280),
+                    color: AppColors.subtitleGray,
                     height: 1.5,
                   ),
                   textAlign: TextAlign.center,
@@ -150,7 +150,7 @@ class _DeviceRegistrationScreenState extends State<DeviceRegistrationScreen> {
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.bold,
-                      color: Color(0xFF9CA3AF),
+                      color: AppColors.labelGray,
                       letterSpacing: 0.5,
                     ),
                   ),
@@ -173,23 +173,23 @@ class _DeviceRegistrationScreenState extends State<DeviceRegistrationScreen> {
                     controller: _deviceIdController,
                     decoration: InputDecoration(
                       hintText: 'e.g. VF-9982-A1',
-                      hintStyle: TextStyle(color: Color(0xFFD1D5DB)),
+                      hintStyle: TextStyle(color: AppColors.hintGray),
                       contentPadding: EdgeInsets.symmetric(
                         horizontal: 20,
                         vertical: 20,
                       ),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(16),
-                        borderSide: BorderSide(color: Color(0xFFF3F4F6)),
+                        borderSide: BorderSide(color: AppColors.borderGray),
                       ),
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(16),
-                        borderSide: BorderSide(color: Color(0xFFF3F4F6)),
+                        borderSide: BorderSide(color: AppColors.borderGray),
                       ),
                       focusedBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(16),
                         borderSide: BorderSide(
-                          color: AppColors.hostelianyellow,
+                          color: AppColors.primarySkyBlue,
                           width: 1.5,
                         ),
                       ),
@@ -209,12 +209,15 @@ class _DeviceRegistrationScreenState extends State<DeviceRegistrationScreen> {
                         borderRadius: BorderRadius.circular(16),
                       ),
                       elevation: 4,
-                      shadowColor: AppColors.hostelianyellow.withOpacity(0.4),
+                      shadowColor: AppColors.primarySkyBlue.withOpacity(0.4),
                     ),
                     child: Ink(
                       decoration: BoxDecoration(
                         gradient: LinearGradient(
-                          colors: [Color(0xFFF5AE08), Color(0xFFFF9800)],
+                          colors: [
+                            AppColors.primarySkyBlue,
+                            AppColors.vfacelightblue,
+                          ],
                         ),
                         borderRadius: BorderRadius.circular(16),
                       ),
@@ -248,14 +251,14 @@ class _DeviceRegistrationScreenState extends State<DeviceRegistrationScreen> {
                 // Footer
                 Text(
                   'Can\'t find your Device ID?',
-                  style: TextStyle(color: Color(0xFF9CA3AF), fontSize: 13),
+                  style: TextStyle(color: AppColors.labelGray, fontSize: 13),
                 ),
                 TextButton(
                   onPressed: () {},
                   child: Text(
                     'Contact Support',
                     style: TextStyle(
-                      color: Color(0xFFF5AE08),
+                      color: AppColors.primarySkyBlue,
                       fontWeight: FontWeight.bold,
                     ),
                   ),

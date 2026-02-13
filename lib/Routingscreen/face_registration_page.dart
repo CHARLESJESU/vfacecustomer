@@ -4,6 +4,7 @@ import 'package:webview_flutter_android/webview_flutter_android.dart';
 import 'package:vface/util/responsive_utils.dart';
 import 'package:vface/importantvariable/variables.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:vface/Colorcodes/colorcode.dart';
 import 'dart:io' show Platform;
 
 class FaceRegistrationPage extends StatefulWidget {
@@ -117,7 +118,7 @@ class _FaceRegistrationPageState extends State<FaceRegistrationPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F5F5),
+      backgroundColor: AppColors.backgroundGray,
       appBar: AppBar(
         title: const Text(
           'Face Registration',
