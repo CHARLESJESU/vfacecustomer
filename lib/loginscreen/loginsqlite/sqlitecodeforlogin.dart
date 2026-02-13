@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'package:path/path.dart' as path;
 import 'package:sqflite/sqflite.dart';
-import '../../importantvariable/variables.dart';
+import 'package:vface/importantvariable/variables.dart';
 
 class LoginSQLiteHelper {
   static Database? _database;
@@ -18,7 +18,7 @@ class LoginSQLiteHelper {
     String dbPath = path.join(await getDatabasesPath(), 'hostelia_login.db');
     return await openDatabase(
       dbPath,
-      version: 10,
+      version: 11,
       onCreate: (db, version) async {
         await _createLoginTable(db);
         await _createDeviceTable(db);
@@ -40,6 +40,7 @@ class LoginSQLiteHelper {
         vrid INTEGER,
         fname TEXT,
         vpoid INTEGER,
+        vpid INTEGER,
         vbpId INTEGER,
         vmid INTEGER,
         vmTypeId INTEGER,
@@ -83,14 +84,13 @@ class LoginSQLiteHelper {
       'vrid': responseData['vrid'] ?? responseBody['vrid'] ?? 0,
       'fname': responseData['fname'] ?? responseBody['fname'] ?? '',
       'vpoid': responseData['vpoid'] ?? responseBody['vpoid'] ?? 0,
+      'vpid': responseData['vpid'] ?? responseBody['vpid'] ?? 0,
       'vbpId': responseData['vbpId'] ?? responseBody['vbpId'] ?? 0,
       'vmid': responseData['vmid'] ?? responseBody['vmid'] ?? 0,
       'vmTypeId': responseData['vmTypeId'] ?? responseBody['vmTypeId'] ?? 0,
       'unitid': responseData['unitid'] ?? responseBody['unitid'] ?? 0,
       'vptemplateID':
-          responseData['vptemplateID'] ??
-          responseData['vptemplateId'] ??
-          responseBody['vptemplateID'] ??
+          globalDeviceData?['vptemplateID'] ??
           0,
       'vsid': responseData['vsid'] ?? responseBody['vsid'] ?? '',
       'login_date': DateTime.now().toIso8601String(),
@@ -103,15 +103,6 @@ class LoginSQLiteHelper {
     );
 
     // Update global variables
-    globalloginData = {
-      ...loginData,
-      'vpid': responseData['vpid'] ?? responseBody['vpid'] ?? 0,
-      'vbpid':
-          responseData['vbpid'] ??
-          responseData['vbpId'] ??
-          responseBody['vbpid'] ??
-          0,
-    };
   }
 
   // Get login data

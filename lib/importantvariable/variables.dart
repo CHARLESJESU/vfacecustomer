@@ -32,7 +32,7 @@ String? emailOrPhone;
 String vfacedevbaseurl = "devvface.vframework.in";
 String vfaceprobaseurl = "vface.vframework.in";
 String vfaceproductionbaseurl = vfaceprobaseurl;
-String? vSID;
+
 final processRequest = Uri.parse(
   'https://vgate.vframework.in/vgateapi/processRequest',
 );

@@ -85,10 +85,13 @@ class _LoginscreenState extends State<Loginscreen> {
 
     try {
       // Step 2: Perform Login (Step 1 is now handled in DeviceRegistrationScreen)
+      final vpidValue = globalDeviceData?['vpid'];
+      final vpidInt = vpidValue is int ? vpidValue : int.tryParse(vpidValue?.toString() ?? '') ?? 0;
+      
       final loginResponse = await api.loginpageapi(
         loginmobilenumber.text,
         passwordController.text,
-        vpid ?? 0,
+        vpidInt,
       );
 
       final loginStatusCode = loginResponse['statusCode'] as int;

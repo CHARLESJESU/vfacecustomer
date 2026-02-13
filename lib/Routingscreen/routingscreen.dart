@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:vface/util/responsive_utils.dart';
 import '../Colorcodes/colorcode.dart';
 import '../loginscreen/loginscreen.dart';
@@ -14,21 +15,52 @@ class RoutingScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return WillPopScope(
       onWillPop: () async {
-        final shouldLogout =
+        final shouldExit =
             await showDialog<bool>(
               context: context,
               builder: (context) => AlertDialog(
-                title: const Text('Are you sure you want to log out?'),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                title: Row(
+                  children: [
+                    Icon(
+                      Icons.exit_to_app,
+                      color: AppColors.primarySkyBlue,
+                      size: 24,
+                    ),
+                    const SizedBox(width: 12),
+                    const Text('Exit'),
+                  ],
+                ),
+                content: const Text(
+                  'Do you want to exit from VFace?',
+                  style: TextStyle(fontSize: 16),
+                ),
                 actions: [
                   TextButton(
                     onPressed: () => Navigator.of(context).pop(false),
-                    child: const Text('Cancel'),
+                    child: Text(
+                      'Cancel',
+                      style: TextStyle(
+                        color: Colors.grey[600],
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
                   ),
-                  TextButton(
+                  ElevatedButton(
                     onPressed: () => Navigator.of(context).pop(true),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.primarySkyBlue,
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                    ),
                     child: const Text(
-                      'Log Out',
-                      style: TextStyle(color: Colors.red),
+                      'Exit',
+                      style: TextStyle(fontWeight: FontWeight.bold),
                     ),
                   ),
                 ],
@@ -36,19 +68,13 @@ class RoutingScreen extends StatelessWidget {
             ) ??
             false;
 
-        if (shouldLogout && context.mounted) {
-          await LoginSQLiteHelper.clearLoginData();
-          if (context.mounted) {
-            Navigator.pushReplacement(
-              context,
-              MaterialPageRoute(builder: (context) => const Loginscreen()),
-            );
-          }
+        if (shouldExit) {
+          SystemNavigator.pop();
         }
         return false;
       },
       child: const Scaffold(
-        backgroundColor: Colors.white,
+        backgroundColor: AppColors.backgroundGray,
         body: SafeArea(child: HomeScreen()),
       ),
     );
@@ -101,14 +127,11 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.backgroundGray,
-      body: RefreshIndicator(
-        onRefresh: _fetchHomeData,
-        child: SingleChildScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          child: Padding(
-            padding: EdgeInsets.all(ResponsiveUtils.getPadding(context, 16)),
-            child: Column(
+      backgroundColor:AppColors.borderGray,
+      body: SingleChildScrollView(
+        child: Padding(
+          padding: EdgeInsets.all(ResponsiveUtils.getPadding(context, 16)),
+          child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 if (_isLoadingData)
@@ -138,7 +161,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
         ),
-      ),
+      
     );
   }
 
