@@ -6,6 +6,7 @@ import 'package:vface/util/responsive_utils.dart';
 import 'package:vface/importantvariable/variables.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:vface/Colorcodes/colorcode.dart';
+import 'package:lottie/lottie.dart';
 import 'dart:io' show Platform;
 
 class RegularAttendance extends StatefulWidget {
@@ -29,6 +30,8 @@ class RegularAttendance extends StatefulWidget {
 class _RegularAttendanceState extends State<RegularAttendance> {
   late final WebViewController _controller;
   bool _isLoading = true;
+  bool _urlLoaded = false;
+  bool _minimumTimeElapsed = false;
 
   @override
   void initState() {
@@ -46,9 +49,37 @@ class _RegularAttendanceState extends State<RegularAttendance> {
           onProgress: (int progress) {},
           onPageStarted: (String url) {},
           onPageFinished: (String url) {
-            setState(() {
-              _isLoading = false;
-            });
+            // Disable scrolling, zooming, and pinch zoom
+            _controller.runJavaScript('''
+              // Disable scroll
+              document.body.style.overflow = 'hidden';
+              document.documentElement.style.overflow = 'hidden';
+              
+              // Disable touch actions (pinch zoom, pan)
+              document.body.style.touchAction = 'none';
+              document.documentElement.style.touchAction = 'none';
+              
+              // Update viewport meta to disable user scaling
+              var viewport = document.querySelector('meta[name="viewport"]');
+              if (viewport) {
+                viewport.setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no');
+              } else {
+                var meta = document.createElement('meta');
+                meta.name = 'viewport';
+                meta.content = 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no';
+                document.head.appendChild(meta);
+              }
+              
+              // Prevent pinch zoom gesture
+              document.addEventListener('gesturestart', function(e) { e.preventDefault(); }, {passive: false});
+              document.addEventListener('gesturechange', function(e) { e.preventDefault(); }, {passive: false});
+              document.addEventListener('gestureend', function(e) { e.preventDefault(); }, {passive: false});
+              
+              // Prevent wheel zoom
+              document.addEventListener('wheel', function(e) { if(e.ctrlKey) e.preventDefault(); }, {passive: false});
+            ''');
+            _urlLoaded = true;
+            _checkAndHideLoading();
           },
           onWebResourceError: (WebResourceError error) {},
         ),
@@ -118,10 +149,25 @@ class _RegularAttendanceState extends State<RegularAttendance> {
   }
 
   void _loadUrl() async {
+    // Start minimum 1 second timer
+    Future.delayed(const Duration(seconds: 1), () {
+      _minimumTimeElapsed = true;
+      _checkAndHideLoading();
+    });
+
     await fetchLoginData();
     String url =
         "https://$vfaceproductionbaseurl/register_page?vSID=${globalloginData?['vsid']}&vpoId=${globalloginData?['vpoid']}&attendanceTypeId=${widget.attendanceTypeId}&activityId=${widget.activityId}&attendanceStatus=${widget.attendanceStatus}&vbpId=${globalloginData?['vbpId']}&vpTemplateId=${globalloginData?['vptemplateID']}";
     _controller.loadRequest(Uri.parse(url));
+    print("Regular Attendance URL: $url");
+  }
+
+  void _checkAndHideLoading() {
+    if (_urlLoaded && _minimumTimeElapsed && mounted) {
+      setState(() {
+        _isLoading = false;
+      });
+    }
   }
 
   @override
@@ -156,9 +202,18 @@ class _RegularAttendanceState extends State<RegularAttendance> {
                 child: WebViewWidget(controller: _controller),
               ),
               if (_isLoading)
-                const Center(
-                  child: CircularProgressIndicator(
-                    color: AppColors.primarySkyBlue,
+                Container(
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Center(
+                    child: Lottie.asset(
+                      'assets/animations/Face Scan - Gray.json',
+                      width: 200,
+                      height: 200,
+                      fit: BoxFit.contain,
+                    ),
                   ),
                 ),
             ],

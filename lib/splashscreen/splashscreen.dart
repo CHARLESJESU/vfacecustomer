@@ -105,7 +105,7 @@ class _SplashScreenState extends State<SplashScreen>
         _loadStoredDataIntoVariables(loginData);
 
         // Check vsid and navigate accordingly
-        if (vSID == null || vSID!.isEmpty) {
+        if (globalDeviceData?['vsid'] == null || globalDeviceData?['vsid'].isEmpty) {
           // Device registered but session expired or vsid missing, go to login
           if (mounted) {
             Navigator.pushReplacement(
@@ -149,7 +149,6 @@ class _SplashScreenState extends State<SplashScreen>
     // Use the new table field names
     managerName = loginData['fname']; // Changed from 'manager_name' to 'fname'
     vmid = loginData['vmid'];
-    vSID = loginData['vsid'];
     vpid = loginData['vpid'];
     vpoid = loginData['vpoid'];
     vbpid = loginData['vbpid'];
@@ -161,7 +160,7 @@ class _SplashScreenState extends State<SplashScreen>
     loginpassword.text = loginData['password'] ?? '';
 
     print(
-      'Loaded stored data: Manager=$managerName, VMID=$vmid, vSID=$vSID, vptemplateID=$vptemplateID',
+      'Loaded stored data: Manager=$managerName, VMID=$vmid, vSID=${globalDeviceData?['vsid']}, vptemplateID=$vptemplateID',
     );
   }
 

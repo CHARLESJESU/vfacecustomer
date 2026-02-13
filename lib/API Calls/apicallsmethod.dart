@@ -342,7 +342,15 @@ Future<Map<String, dynamic>> loginpageapi(
       '🚗 loginpageapi Status API Response Status: ${loginpageapiresponse.statusCode}',
     );
     print('🚗 loginpageapi Payload: ${payload}');
-    print('🚗 loginpageapi Response Body: ${loginpageapiresponse.body}');
+    
+    // Print full response body in chunks to avoid truncation
+    final responseBody = loginpageapiresponse.body;
+    print('🚗 loginpageapi Response Body Length: ${responseBody.length}');
+    const chunkSize = 800;
+    for (var i = 0; i < responseBody.length; i += chunkSize) {
+      final end = (i + chunkSize < responseBody.length) ? i + chunkSize : responseBody.length;
+      print('🚗 loginpageapi Response Body [${i}-${end}]: ${responseBody.substring(i, end)}');
+    }
 
     return {
       'statusCode': loginpageapiresponse.statusCode,
@@ -362,6 +370,7 @@ Future<void> fetchDeviceData() async {
   if (DeviceMaps.isNotEmpty) {
     globalDeviceData = DeviceMaps.first;
   }
+  print("globalDeviceData : $globalDeviceData");
   await db.close();
 }
 
@@ -372,6 +381,7 @@ Future<void> fetchLoginData() async {
   if (loginMaps.isNotEmpty) {
     globalloginData = loginMaps.first;
   }
+  print("globalloginData : $globalloginData");
   await db.close();
 }
 

@@ -6,6 +6,7 @@ import 'package:vface/util/responsive_utils.dart';
 import 'package:vface/importantvariable/variables.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:vface/Colorcodes/colorcode.dart';
+import 'package:lottie/lottie.dart';
 import 'dart:io' show Platform;
 
 class FaceRegistrationPage extends StatefulWidget {
@@ -20,6 +21,9 @@ class _FaceRegistrationPageState extends State<FaceRegistrationPage> {
 
   bool _showWebView = false;
   bool _permissionDenied = false;
+  bool _isLoading = true;
+  bool _urlLoaded = false;
+  bool _minimumTimeElapsed = false;
 
   @override
   void initState() {
@@ -33,7 +37,39 @@ class _FaceRegistrationPageState extends State<FaceRegistrationPage> {
             // Update loading bar.
           },
           onPageStarted: (String url) {},
-          onPageFinished: (String url) {},
+          onPageFinished: (String url) {
+            // Disable scrolling, zooming, and pinch zoom
+            _controller.runJavaScript('''
+              // Disable scroll
+              document.body.style.overflow = 'hidden';
+              document.documentElement.style.overflow = 'hidden';
+              
+              // Disable touch actions (pinch zoom, pan)
+              document.body.style.touchAction = 'none';
+              document.documentElement.style.touchAction = 'none';
+              
+              // Update viewport meta to disable user scaling
+              var viewport = document.querySelector('meta[name="viewport"]');
+              if (viewport) {
+                viewport.setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no');
+              } else {
+                var meta = document.createElement('meta');
+                meta.name = 'viewport';
+                meta.content = 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no';
+                document.head.appendChild(meta);
+              }
+              
+              // Prevent pinch zoom gesture
+              document.addEventListener('gesturestart', function(e) { e.preventDefault(); }, {passive: false});
+              document.addEventListener('gesturechange', function(e) { e.preventDefault(); }, {passive: false});
+              document.addEventListener('gestureend', function(e) { e.preventDefault(); }, {passive: false});
+              
+              // Prevent wheel zoom
+              document.addEventListener('wheel', function(e) { if(e.ctrlKey) e.preventDefault(); }, {passive: false});
+            ''');
+            _urlLoaded = true;
+            _checkAndHideLoading();
+          },
           onWebResourceError: (WebResourceError error) {},
         ),
       );
@@ -110,12 +146,26 @@ class _FaceRegistrationPageState extends State<FaceRegistrationPage> {
   }
 
   void _loadUrl() async {
+    // Start minimum 1 second timer
+    Future.delayed(const Duration(seconds: 2), () {
+      _minimumTimeElapsed = true;
+      _checkAndHideLoading();
+    });
+
     await fetchLoginData();
     print("globallogindata : $globalloginData");
     String url =
         "https://$vfaceproductionbaseurl/register_page?vSID=${globalloginData?['vsid']}&vpoId=${globalloginData?['vpoid']}&attendanceTypeId=0&activityId=0&attendanceStatus=0&vbpId=${globalloginData?['vbpId']}&vpTemplateId=${globalloginData?['vptemplateID']}";
     print("Face Registration URL: $url");
     _controller.loadRequest(Uri.parse(url));
+  }
+
+  void _checkAndHideLoading() {
+    if (_urlLoaded && _minimumTimeElapsed && mounted) {
+      setState(() {
+        _isLoading = false;
+      });
+    }
   }
 
   @override
@@ -147,9 +197,28 @@ class _FaceRegistrationPageState extends State<FaceRegistrationPage> {
                   color: Colors.white,
                 ),
                 child: _showWebView
-                    ? ClipRRect(
-                        borderRadius: BorderRadius.circular(12),
-                        child: WebViewWidget(controller: _controller),
+                    ? Stack(
+                        children: [
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(12),
+                            child: WebViewWidget(controller: _controller),
+                          ),
+                          if (_isLoading)
+                            Container(
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Center(
+                                child: Lottie.asset(
+                                  'assets/animations/Face Scan - Gray.json',
+                                  width: 200,
+                                  height: 200,
+                                  fit: BoxFit.contain,
+                                ),
+                              ),
+                            ),
+                        ],
                       )
                     : _permissionDenied
                     ? const Center(
@@ -157,7 +226,20 @@ class _FaceRegistrationPageState extends State<FaceRegistrationPage> {
                           'Camera permission is required to register',
                         ),
                       )
-                    : const Center(child: CircularProgressIndicator()),
+                    : Container(
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Center(
+                          child: Lottie.asset(
+                            'assets/animations/Face Scan - Gray.json',
+                            width: 200,
+                            height: 200,
+                            fit: BoxFit.contain,
+                          ),
+                        ),
+                      ),
               ),
             ),
           ],
