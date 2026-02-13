@@ -33,27 +33,8 @@ Future<Map<String, dynamic>> lookupdeviceapi(String? deviceid) async {
 
     if (response.statusCode == 200 && responseData != null) {
       // Robust key extraction
-      dynamic getVal(List<String> keys) {
-        for (var key in keys) {
-          if (responseData[key] != null) return responseData[key];
-        }
-        return 0;
-      }
 
-      vpid = getVal(['vpid', 'vPid', 'VPID']);
-      vpoid = getVal(['vpoid', 'vpoId', 'vpoID', 'VPOID']);
-      ssoGroupId = getVal(['ssoGroupId', 'ssogroupId', 'SSOGroupId']);
-      vptemplateID = getVal([
-        'vptemplateId',
-        'vptemplateID',
-        'vptemplteID',
-        'vpTemplateId',
-        'vptemplateid',
-      ]);
-
-      print(
-        '📱 Device Config Updated: vpid=$vpid, vptemplateID=$vptemplateID, vpoid=$vpoid',
-      );
+      print('Success api access');
     }
 
     return {
@@ -155,6 +136,7 @@ Future<void> baseurl(String? baseurl) async {
             throw TimeoutException('Base URL request timed out');
           },
         );
+    print("Base URL completed");
     if (response.statusCode == 200) {
       final responseBody = json.decode(response.body);
       print(responseBody);
@@ -327,10 +309,13 @@ Future<Map<String, dynamic>> loginpageapi(
   int? vpid,
 ) async {
   try {
+    await fetchDeviceData();
+    print("globalDeviceMap $globalDeviceData");
+    print("globalDeviceMap ${globalDeviceData?['vpid']}");
+    print("globalDeviceMap ${globalDeviceData?['vptemplateID']}");
     final payload = {"mobileNumber": mobilenumber, "password": password};
     print("🚗🚗🚗🚗🚗 $processRequest");
     print('Sending login payload: ${jsonEncode(payload)}');
-    print('Using VPID: ${vpid?.toString() ?? ''}');
     print('Using BASEURL: vface.vframework.in');
     final loginpageapiresponse = await http
         .post(
@@ -338,9 +323,9 @@ Future<Map<String, dynamic>> loginpageapi(
           headers: <String, String>{
             'DEVICETYPE': '2',
             'Content-Type': 'application/json; charset=UTF-8',
-            'VPID': vpid?.toString() ?? '',
-            "BASEURL": "https://vface.vframework.in",
-            'VPTEMPLATEID': vptemplateID?.toString() ?? '',
+            'VPID': globalDeviceData?['vpid'] ?? '',
+            "BASEURL": "vface.vframework.in",
+            'VPTEMPLATEID': globalDeviceData?['vptemplateID'] ?? '',
             'VMETID':
                 'jcd3r0UZg4FnqnFKCfAZqwj+d5Y7TJhxN6vIvKsoJIT++90iKP3dELmti79Q+W7aVywvVbhfoF5bdW32p33PbRRTT27Jt3pahRrFzUe5s0jQBoeE0jOraLITDQ6RBv0QoscoOGxL7n0gEWtLE15Bl/HSF2kG5pQYft+ZyF4DNsLf7tGXTz+w/30bv6vMTGmwUIDWqbEet/+5AAjgxEMT/G4kiZifX0eEb3gMxycdMchucGbMkhzK+4bvZKmIjX+z6uz7xqb1SMgPnjKmoqCk8w833K9le4LQ3KSYkcVhyX9B0Q3dDc16JDtpEPTz6b8rTwY8puqlzfuceh5mWogYuA==',
           },
@@ -370,6 +355,16 @@ Future<Map<String, dynamic>> loginpageapi(
   }
 }
 
+Future<void> fetchDeviceData() async {
+  final dbPath = await getDatabasesPath();
+  final db = await openDatabase(path.join(dbPath, 'hostelia_login.db'));
+  final List<Map<String, dynamic>> DeviceMaps = await db.query('device_info');
+  if (DeviceMaps.isNotEmpty) {
+    globalDeviceData = DeviceMaps.first;
+  }
+  await db.close();
+}
+
 Future<void> fetchLoginData() async {
   final dbPath = await getDatabasesPath();
   final db = await openDatabase(path.join(dbPath, 'hostelia_login.db'));
@@ -384,7 +379,7 @@ Future<Map<String, dynamic>> meetinglistapi() async {
   try {
     final payload = {
       "vmid": globalloginData?['vmid'] ?? 0,
-      "meetingStatusId": [0],
+      "meetingStatusId": [1, 2],
     };
     print("🚗🚗🚗🚗🚗 $processRequest");
     print(globalloginData?['vsid']);
@@ -401,7 +396,7 @@ Future<Map<String, dynamic>> meetinglistapi() async {
 
     final decodedResponse = jsonDecode(meetinglistapiresponse.body);
     final responseData = decodedResponse['responseData'];
-
+    print("meetinglistapiresponse.body ${meetinglistapiresponse.body}");
     return {
       'statusCode': meetinglistapiresponse.statusCode,
       'body': meetinglistapiresponse.body,

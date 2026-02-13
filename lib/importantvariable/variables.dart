@@ -10,6 +10,7 @@ Map? forgetpasswordresponseresult;
 Map? loginresponsebody;
 Map? loginresult;
 Map? globalloginData;
+Map? globalDeviceData;
 String? productionHouse;
 String? projectId;
 String? phonenumber;

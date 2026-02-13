@@ -118,9 +118,7 @@ class _SplashScreenState extends State<SplashScreen>
           if (mounted) {
             Navigator.pushReplacement(
               context,
-              MaterialPageRoute(
-                builder: (context) => const RoutingScreen(initialIndex: 0),
-              ),
+              MaterialPageRoute(builder: (context) => const RoutingScreen()),
             );
           }
         }

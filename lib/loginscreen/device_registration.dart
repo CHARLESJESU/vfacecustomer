@@ -50,7 +50,7 @@ class _DeviceRegistrationScreenState extends State<DeviceRegistrationScreen> {
 
       if (response['success'] == true) {
         // Store device ID permanently in SQLite
-        await LoginSQLiteHelper.saveDeviceID(deviceId);
+        await LoginSQLiteHelper.saveDeviceID(deviceId, response['body']);
 
         if (mounted) {
           Navigator.pushReplacement(

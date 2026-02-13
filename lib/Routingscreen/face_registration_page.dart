@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:vface/API%20Calls/apicallsmethod.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:webview_flutter_android/webview_flutter_android.dart';
 import 'package:vface/util/responsive_utils.dart';
@@ -108,9 +109,11 @@ class _FaceRegistrationPageState extends State<FaceRegistrationPage> {
     }
   }
 
-  void _loadUrl() {
+  void _loadUrl() async {
+    await fetchLoginData();
+    print("globallogindata : $globalloginData");
     String url =
-        "https://$vfaceproductionbaseurl/register_page?vSID=$vSID&vpoId=$vpoid&attendanceTypeId=0&activityId=0&attendanceStatus=0&vbpId=0&vpTemplateId=$vptemplateID";
+        "https://$vfaceproductionbaseurl/register_page?vSID=${globalloginData?['vsid']}&vpoId=${globalloginData?['vpoid']}&attendanceTypeId=0&activityId=0&attendanceStatus=0&vbpId=${globalloginData?['vbpId']}&vpTemplateId=${globalloginData?['vptemplateID']}";
     print("Face Registration URL: $url");
     _controller.loadRequest(Uri.parse(url));
   }
