@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:pin_code_fields/pin_code_fields.dart';
+import 'package:vface/Colorcodes/colorcode.dart';
 import 'package:vface/loginscreen/setpasswordscreen.dart';
 import 'package:vface/util/responsive_utils.dart';
 import '../API Calls/apicallsmethod.dart';
@@ -205,10 +206,10 @@ class _OtpVerifyScreenState extends State<OtpVerifyScreen> {
                     fieldWidth: ResponsiveUtils.getPadding(context, 45),
                     activeColor: Colors.grey.shade300,
                     inactiveColor: Colors.grey.shade300,
-                    selectedColor: Colors.orange,
-                    activeFillColor: const Color(0xFFFFF2CC),
-                    inactiveFillColor: const Color(0xFFFFF2CC),
-                    selectedFillColor: const Color(0xFFFFF2CC),
+                    selectedColor: AppColors.primarySkyBlue,
+                    activeFillColor: AppColors.lightBlueShade,
+                    inactiveFillColor: AppColors.lightBlueShade,
+                    selectedFillColor: AppColors.lightBlueShade,
                   ),
                   enableActiveFill: true,
                   onChanged: (value) {
@@ -257,7 +258,10 @@ class _OtpVerifyScreenState extends State<OtpVerifyScreen> {
                   height: ResponsiveUtils.getHeight(context) * 0.07,
                   decoration: BoxDecoration(
                     gradient: const LinearGradient(
-                      colors: [Color(0xFFF5AE08), Color(0xFFFFD700)],
+                      colors: [
+                        AppColors.primarySkyBlue,
+                        AppColors.vfacelightblue,
+                      ],
                     ),
                     borderRadius: BorderRadius.circular(12),
                   ),

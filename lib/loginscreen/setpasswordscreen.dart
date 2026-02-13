@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:vface/Colorcodes/colorcode.dart';
 import 'package:vface/loginscreen/loginscreen.dart';
 import 'package:vface/util/responsive_utils.dart';
 import '../API Calls/apicallsmethod.dart';
@@ -234,7 +235,10 @@ class _SetPasswordScreenState extends State<SetPasswordScreen> {
                 height: 55,
                 decoration: BoxDecoration(
                   gradient: const LinearGradient(
-                    colors: [Color(0xFFF5AE08), Color(0xFFFFD700)],
+                    colors: [
+                      AppColors.primarySkyBlue,
+                      AppColors.vfacelightblue,
+                    ],
                   ),
                   borderRadius: BorderRadius.circular(12),
                 ),

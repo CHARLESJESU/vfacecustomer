@@ -10,6 +10,7 @@ Map? forgetpasswordresponseresult;
 Map? loginresponsebody;
 Map? loginresult;
 Map? globalloginData;
+Map? globalDeviceData;
 String? productionHouse;
 String? projectId;
 String? phonenumber;
@@ -38,4 +39,4 @@ final processRequest = Uri.parse(
 final processSessionRequest = Uri.parse(
   'https://vgate.vframework.in/vgateapi/processSessionRequest',
 );
-String hostelialogo = 'assets/Vlabs Logo.png';
+String hostelialogo = 'assets/vface-logo.png';

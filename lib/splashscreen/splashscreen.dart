@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:path/path.dart' as path;
-import 'package:sqflite/sqflite.dart';
 import 'package:vface/Colorcodes/colorcode.dart';
 import 'package:vface/Routingscreen/routingscreen.dart';
 import 'package:vface/util/responsive_utils.dart';
 import '../importantvariable/variables.dart';
+import '../loginscreen/device_registration.dart';
 import '../loginscreen/loginscreen.dart';
+import '../loginscreen/loginsqlite/sqlitecodeforlogin.dart';
+import '../API Calls/apicallsmethod.dart' as api;
 import '../service/update_service.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -21,7 +22,6 @@ class _SplashScreenState extends State<SplashScreen>
   late AnimationController _animationController;
   late Animation<double> _fadeAnimation;
   late Animation<double> _scaleAnimation;
-  Database? _database;
 
   @override
   void initState() {
@@ -77,16 +77,36 @@ class _SplashScreenState extends State<SplashScreen>
 
   Future<void> _initializeSplashScreen() async {
     try {
-      // Get active login data
-      final loginData = await _getActiveLoginData();
+      // First, check if device is registered
+      final storedDeviceId = await LoginSQLiteHelper.getDeviceID();
+      print('📱 Stored Device ID: $storedDeviceId');
+
+      if (storedDeviceId == null || storedDeviceId.isEmpty) {
+        // Device NOT registered, go to registration screen
+        if (mounted) {
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(
+              builder: (context) => const DeviceRegistrationScreen(),
+            ),
+          );
+        }
+        return;
+      }
+
+      // Refresh device config (vpid, vptemplateID etc) from server
+      await api.lookupdeviceapi(storedDeviceId);
+
+      // Device IS registered, now check if logged in
+      final loginData = await LoginSQLiteHelper.getLoginData();
 
       if (loginData != null) {
         // Load stored data into global variables
         _loadStoredDataIntoVariables(loginData);
 
         // Check vsid and navigate accordingly
-        if (loginData['vsid'] == null || loginData['vsid'].toString().isEmpty) {
-          // Navigate to login screen if vsid is null or empty
+        if (vSID == null || vSID!.isEmpty) {
+          // Device registered but session expired or vsid missing, go to login
           if (mounted) {
             Navigator.pushReplacement(
               context,
@@ -94,18 +114,16 @@ class _SplashScreenState extends State<SplashScreen>
             );
           }
         } else {
-          // Navigate to home screen if vsid exists
+          // Logged in and device registered, go to home
           if (mounted) {
             Navigator.pushReplacement(
               context,
-              MaterialPageRoute(
-                builder: (context) => const RoutingScreen(initialIndex: 0),
-              ),
+              MaterialPageRoute(builder: (context) => const RoutingScreen()),
             );
           }
         }
       } else {
-        // No login data found, navigate to login screen
+        // Device registered but not logged in, go to login
         if (mounted) {
           Navigator.pushReplacement(
             context,
@@ -115,54 +133,14 @@ class _SplashScreenState extends State<SplashScreen>
       }
     } catch (e) {
       print('Error during splash initialization: $e');
-      // On error, navigate to login screen
       if (mounted) {
         Navigator.pushReplacement(
           context,
-          MaterialPageRoute(builder: (context) => const Loginscreen()),
+          MaterialPageRoute(
+            builder: (context) => const DeviceRegistrationScreen(),
+          ),
         );
       }
-    }
-  }
-
-  // Initialize database
-  Future<Database> get database async {
-    if (_database != null && _database!.isOpen) return _database!;
-    _database = await _initDatabase();
-    return _database!;
-  }
-
-  // Initialize database connection using the same database name as login screen
-  Future<Database> _initDatabase() async {
-    String dbPath = path.join(await getDatabasesPath(), 'hostelia_login.db');
-    return await openDatabase(
-      dbPath,
-      version: 6, // Match the version from login screen
-      // No onCreate - just connect to existing database created by login screen
-    );
-  }
-
-  // Get any login data from SQLite (check if table has any records)
-  Future<Map<String, dynamic>?> _getActiveLoginData() async {
-    try {
-      final db = await database;
-      final List<Map<String, dynamic>> maps = await db.query(
-        'login_data',
-        orderBy: 'id DESC', // Get latest login record
-        limit: 1,
-      );
-
-      if (maps.isNotEmpty) {
-        print(
-          '📊 Login data found: ${maps.first['fname']} (${maps.first['mobile_number']})',
-        );
-        return maps.first;
-      }
-      print('🔍 No login data found in table');
-      return null;
-    } catch (e) {
-      print('Error getting login data: $e');
-      return null;
     }
   }
 
@@ -179,7 +157,7 @@ class _SplashScreenState extends State<SplashScreen>
     ssoGroupId = loginData['ssoGroupId'];
 
     // Set mobile number and password in controllers
-    loginmobilenumber.text = loginData['mobile_number'] ?? '';
+    loginmobilenumber.text = loginData['mobileNumber'] ?? '';
     loginpassword.text = loginData['password'] ?? '';
 
     print(
@@ -190,14 +168,13 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   void dispose() {
     _animationController.dispose();
-    _database?.close();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.cinefoblue2,
+      backgroundColor: Colors.white,
       body: Center(
         child: AnimatedBuilder(
           animation: _animationController,

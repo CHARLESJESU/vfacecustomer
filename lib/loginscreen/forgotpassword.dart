@@ -284,7 +284,10 @@ class _ForgetPasswordScreenState extends State<ForgetPasswordScreen> {
                   height: ResponsiveUtils.getHeight(context) * 0.07,
                   decoration: BoxDecoration(
                     gradient: const LinearGradient(
-                      colors: [Color(0xFFF5AE08), Color(0xFFFFD700)],
+                      colors: [
+                        AppColors.primarySkyBlue,
+                        AppColors.vfacelightblue,
+                      ],
                     ),
                     borderRadius: BorderRadius.circular(12),
                   ),

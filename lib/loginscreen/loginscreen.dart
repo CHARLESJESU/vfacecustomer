@@ -84,77 +84,54 @@ class _LoginscreenState extends State<Loginscreen> {
     });
 
     try {
-      // Use hardcoded base URL
-      final String hardcodedBaseUrl = vfaceproductionbaseurl;
+      // Step 2: Perform Login (Step 1 is now handled in DeviceRegistrationScreen)
+      final loginResponse = await api.loginpageapi(
+        loginmobilenumber.text,
+        passwordController.text,
+        vpid ?? 0,
+      );
 
-      // Step 1: Lookup Device and Configuration
-      print("📊 Calling lookupdeviceapi API...");
-      final lookupResponse = await api.lookupdeviceapi();
+      final loginStatusCode = loginResponse['statusCode'] as int;
+      final loginResponseBodyString = loginResponse['body'] as String;
 
-      if (lookupResponse['success'] == true) {
-        print(
-          "✅ Device lookup and configuration successful. Proceeding to login...",
-        );
+      setState(() {
+        _isLoading = false;
+      });
 
-        // Step 2: Perform Login
-        final loginResponse = await api.loginpageapi(
-          loginmobilenumber.text,
-          passwordController.text,
-          vpid ?? 0,
-        );
+      if (loginStatusCode == 200) {
+        final loginResponseBodyData = json.decode(loginResponseBodyString);
 
-        final loginStatusCode = loginResponse['statusCode'] as int;
-        final loginResponseBodyString = loginResponse['body'] as String;
+        if (loginResponseBodyData != null &&
+            loginResponseBodyData['responseData'] != null) {
+          // Save complete login response data to SQLite
+          print('🔄 Saving login response data...');
+          await LoginSQLiteHelper.saveLoginResponseData(
+            loginResponseBodyData,
+            loginmobilenumber.text,
+            passwordController.text,
+          );
+          print('✅ Login response data saved successfully');
 
-        setState(() {
-          _isLoading = false;
-        });
-
-        if (loginStatusCode == 200) {
-          final loginResponseBodyData = json.decode(loginResponseBodyString);
-
-          if (loginResponseBodyData != null &&
-              loginResponseBodyData['responseData'] != null) {
-            // Save complete login response data to SQLite
-            print('🔄 Saving login response data...');
-            await LoginSQLiteHelper.saveLoginResponseData(
-              loginResponseBodyData,
-              loginmobilenumber.text,
-              passwordController.text,
+          if (mounted) {
+            Navigator.pushReplacement(
+              context,
+              MaterialPageRoute(builder: (context) => const RoutingScreen()),
             );
-            print('✅ Login response data saved successfully');
-
-            if (mounted) {
-              Navigator.pushReplacement(
-                context,
-                MaterialPageRoute(builder: (context) => const RoutingScreen()),
-              );
-            }
-          } else {
-            showmessage(context, "Invalid response from server", "ok");
           }
         } else {
-          try {
-            final errorBody = json.decode(loginResponseBodyString);
-            showmessage(
-              context,
-              errorBody?['errordescription'] ?? "Login failed",
-              "ok",
-            );
-          } catch (e) {
-            showmessage(context, "Login failed", "ok");
-          }
+          showmessage(context, "Invalid response from server", "ok");
         }
       } else {
-        setState(() {
-          _isLoading = false;
-        });
-        print("❌ Failed lookup device api");
-        showmessage(
-          context,
-          "Failed to lookup device. Please try again.",
-          "ok",
-        );
+        try {
+          final errorBody = json.decode(loginResponseBodyString);
+          showmessage(
+            context,
+            errorBody?['errordescription'] ?? "Login failed",
+            "ok",
+          );
+        } catch (e) {
+          showmessage(context, "Login failed", "ok");
+        }
       }
     } catch (e) {
       print("Error in performLogin(): $e");
@@ -189,8 +166,8 @@ class _LoginscreenState extends State<Loginscreen> {
                   child: Column(
                     children: [
                       Container(
-                        width: screenWidth * 0.22,
-                        height: screenWidth * 0.22,
+                        width: screenWidth * 0.32,
+                        height: screenWidth * 0.32,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
                           boxShadow: [
@@ -205,19 +182,7 @@ class _LoginscreenState extends State<Loginscreen> {
                           child: Image.asset(hostelialogo, fit: BoxFit.cover),
                         ),
                       ),
-                      SizedBox(height: ResponsiveUtils.getPadding(context, 12)),
-                      Text(
-                        'Vface Login',
-                        style: TextStyle(
-                          fontSize: ResponsiveUtils.getFontSize(
-                            context,
-                            20.625,
-                          ),
-                          fontWeight: FontWeight.bold,
-                          color: Color(0xFFF5AE08),
-                          letterSpacing: 1.2,
-                        ),
-                      ),
+                      SizedBox(height: ResponsiveUtils.getPadding(context, 6)),
                     ],
                   ),
                 ),
@@ -250,7 +215,7 @@ class _LoginscreenState extends State<Loginscreen> {
                                       18.75,
                                     ),
                                     fontWeight: FontWeight.bold,
-                                    color: AppColors.hostelianyellow,
+                                    color: AppColors.primarySkyBlue,
                                   ),
                                 ),
                                 SizedBox(height: screenHeight * 0.04),
@@ -261,7 +226,7 @@ class _LoginscreenState extends State<Loginscreen> {
                                     labelText: 'Mobile Number',
                                     prefixIcon: Icon(
                                       Icons.phone,
-                                      color: Color(0xFFF5AE08),
+                                      color: AppColors.primarySkyBlue,
                                     ),
                                     labelStyle: TextStyle(
                                       fontSize: ResponsiveUtils.getFontSize(
@@ -284,7 +249,7 @@ class _LoginscreenState extends State<Loginscreen> {
                                     labelText: 'Password',
                                     prefixIcon: Icon(
                                       Icons.lock,
-                                      color: Color(0xFFF5AE08),
+                                      color: AppColors.primarySkyBlue,
                                     ),
                                     suffixIcon: IconButton(
                                       icon: Icon(
@@ -380,8 +345,8 @@ class _LoginscreenState extends State<Loginscreen> {
                                       decoration: BoxDecoration(
                                         gradient: LinearGradient(
                                           colors: [
-                                            Color(0xFFF5AE08),
-                                            Color(0xFFFFD700),
+                                            AppColors.primarySkyBlue,
+                                            AppColors.vfacelightblue,
                                           ],
                                         ),
                                         borderRadius: BorderRadius.circular(18),

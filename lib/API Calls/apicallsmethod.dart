@@ -7,10 +7,10 @@ import 'package:path/path.dart' as path;
 import 'package:sqflite/sqflite.dart';
 import 'package:vface/importantvariable/variables.dart';
 
-Future<Map<String, dynamic>> lookupdeviceapi() async {
+Future<Map<String, dynamic>> lookupdeviceapi(String? deviceid) async {
   try {
-    final payload = {"deviceid": "al0KE6bSxRz9J6vmJz6mww=="};
-    print('🌐 Fetching lookup device...');
+    final payload = {"deviceid": deviceid ?? ""};
+    print('🌐 Fetching lookup device with ID: $deviceid');
 
     final response = await http.post(
       processRequest,
@@ -26,23 +26,16 @@ Future<Map<String, dynamic>> lookupdeviceapi() async {
     // Print response body in chunks to avoid truncation
     final responseBody = response.body;
     print("🌐 Lookup Device response length: ${responseBody.length}");
-    const chunkSize = 800;
-    for (int i = 0; i < responseBody.length; i += chunkSize) {
-      final end = (i + chunkSize < responseBody.length)
-          ? i + chunkSize
-          : responseBody.length;
-      final chunk = responseBody.substring(i, end);
-      print("🌐 Lookup Device response chunk ${(i ~/ chunkSize) + 1}: $chunk");
-    }
 
     final decodedResponse = jsonDecode(responseBody);
     final responseData = decodedResponse['responseData'];
     print("🌐 Parsed Device Response: $responseData");
 
-    vpid = responseData?['vpid'] ?? 0;
-    vpoid = responseData?['vpoid'] ?? 0;
-    ssoGroupId = responseData?['ssoGroupId'] ?? 0;
-    vptemplateID = responseData?['vptemplateId'] ?? 0;
+    if (response.statusCode == 200 && responseData != null) {
+      // Robust key extraction
+
+      print('Success api access');
+    }
 
     return {
       'statusCode': response.statusCode,
@@ -143,6 +136,7 @@ Future<void> baseurl(String? baseurl) async {
             throw TimeoutException('Base URL request timed out');
           },
         );
+    print("Base URL completed");
     if (response.statusCode == 200) {
       final responseBody = json.decode(response.body);
       print(responseBody);
@@ -153,7 +147,11 @@ Future<void> baseurl(String? baseurl) async {
         vpid = baseurlresult?['vpid'] ?? 0;
         vpoid = baseurlresult?['vpoid'] ?? 0;
         ssoGroupId = baseurlresult?['ssoGroupId'] ?? 0;
-        vptemplateID = baseurlresult?['vptemplteID'] ?? 0;
+        vptemplateID =
+            baseurlresult?['vptemplateID'] ??
+            baseurlresult?['vptemplateId'] ??
+            baseurlresult?['vptemplteID'] ??
+            0;
       } else {
         print('Invalid base URL response structure');
       }
@@ -311,10 +309,13 @@ Future<Map<String, dynamic>> loginpageapi(
   int? vpid,
 ) async {
   try {
+    await fetchDeviceData();
+    print("globalDeviceMap $globalDeviceData");
+    print("globalDeviceMap ${globalDeviceData?['vpid']}");
+    print("globalDeviceMap ${globalDeviceData?['vptemplateID']}");
     final payload = {"mobileNumber": mobilenumber, "password": password};
     print("🚗🚗🚗🚗🚗 $processRequest");
     print('Sending login payload: ${jsonEncode(payload)}');
-    print('Using VPID: ${vpid?.toString() ?? ''}');
     print('Using BASEURL: vface.vframework.in');
     final loginpageapiresponse = await http
         .post(
@@ -322,9 +323,9 @@ Future<Map<String, dynamic>> loginpageapi(
           headers: <String, String>{
             'DEVICETYPE': '2',
             'Content-Type': 'application/json; charset=UTF-8',
-            'VPID': vpid?.toString() ?? '',
-            "BASEURL": "https://vface.vframework.in",
-            'VPTEMPLATEID': vptemplateID?.toString() ?? '',
+            'VPID': globalDeviceData?['vpid'] ?? '',
+            "BASEURL": "vface.vframework.in",
+            'VPTEMPLATEID': globalDeviceData?['vptemplateID'] ?? '',
             'VMETID':
                 'jcd3r0UZg4FnqnFKCfAZqwj+d5Y7TJhxN6vIvKsoJIT++90iKP3dELmti79Q+W7aVywvVbhfoF5bdW32p33PbRRTT27Jt3pahRrFzUe5s0jQBoeE0jOraLITDQ6RBv0QoscoOGxL7n0gEWtLE15Bl/HSF2kG5pQYft+ZyF4DNsLf7tGXTz+w/30bv6vMTGmwUIDWqbEet/+5AAjgxEMT/G4kiZifX0eEb3gMxycdMchucGbMkhzK+4bvZKmIjX+z6uz7xqb1SMgPnjKmoqCk8w833K9le4LQ3KSYkcVhyX9B0Q3dDc16JDtpEPTz6b8rTwY8puqlzfuceh5mWogYuA==',
           },
@@ -354,6 +355,16 @@ Future<Map<String, dynamic>> loginpageapi(
   }
 }
 
+Future<void> fetchDeviceData() async {
+  final dbPath = await getDatabasesPath();
+  final db = await openDatabase(path.join(dbPath, 'hostelia_login.db'));
+  final List<Map<String, dynamic>> DeviceMaps = await db.query('device_info');
+  if (DeviceMaps.isNotEmpty) {
+    globalDeviceData = DeviceMaps.first;
+  }
+  await db.close();
+}
+
 Future<void> fetchLoginData() async {
   final dbPath = await getDatabasesPath();
   final db = await openDatabase(path.join(dbPath, 'hostelia_login.db'));
@@ -367,8 +378,8 @@ Future<void> fetchLoginData() async {
 Future<Map<String, dynamic>> meetinglistapi() async {
   try {
     final payload = {
-      "vmid": 0,
-      "meetingStatusId": [0],
+      "vmid": globalloginData?['vmid'] ?? 0,
+      "meetingStatusId": [1, 2],
     };
     print("🚗🚗🚗🚗🚗 $processRequest");
     print(globalloginData?['vsid']);
@@ -383,28 +394,29 @@ Future<Map<String, dynamic>> meetinglistapi() async {
       body: jsonEncode(payload),
     );
 
-    print(
-      '🚗meetinglistapiresponse Status API Response Status: ${meetinglistapiresponse.statusCode}',
-    );
-    print('🚗 meetinglistapiresponse Status API Response Status: ${payload}');
-    print(
-      '🚗 meetinglistapiresponse Status API Response Body: ${meetinglistapiresponse.body}',
-    );
-
+    final decodedResponse = jsonDecode(meetinglistapiresponse.body);
+    final responseData = decodedResponse['responseData'];
+    print("meetinglistapiresponse.body ${meetinglistapiresponse.body}");
     return {
       'statusCode': meetinglistapiresponse.statusCode,
       'body': meetinglistapiresponse.body,
-      'success': meetinglistapiresponse.statusCode == 200,
+      'responseData': responseData,
+      'success':
+          meetinglistapiresponse.statusCode == 200 && responseData != null,
     };
   } catch (e) {
-    print('❌ Error in meetinglistapiresponse: $e');
+    print('❌ Error in meetinglistapi: $e');
     return {'statusCode': 0, 'body': 'Error: $e', 'success': false};
   }
 }
 
 Future<Map<String, dynamic>> servicelistingapi() async {
   try {
-    final payload = {"vmid": 6804, "vptemplateId": 18, "unitId": 0};
+    final payload = {
+      "vmid": globalloginData?['vmid'] ?? 0,
+      "vptemplateId": globalloginData?['vptemplateID'] ?? 0,
+      "unitId": globalloginData?['unitid'] ?? 0,
+    };
     print("🚗🚗🚗🚗🚗 $processRequest");
     print(globalloginData?['vsid']);
     final servicelistingapiresponse = await http.post(
@@ -413,6 +425,7 @@ Future<Map<String, dynamic>> servicelistingapi() async {
         'Content-Type': 'application/json; charset=UTF-8',
         'VMETID':
             'HlvyrHXzmi5dB09nvLNO3TWj65ghuwK5WsFhOcSNmhvhgEJ122LPeJvPWhUbdM4M/Ed9XXoiT1N+jZpjjgRiKzsrdpeBbgfUyHohkaJDJATnZgD/VTlnqSMsneMeTZehR9SBWZFgbldR/wrLoTiZJhCbVA4StFFwVYvPzogDfqO+my2PIXNtWLACu56LbCkV+tN4y/pxPzHOBYwpft9zhmNYKuW7YI6jHod0KQLKCAieljY4HGjZ2Q5uKFXrpK9WheLEdAry/0pF62fzI46RKc88RQE/BDXOLn6sFdpDo6M5g8M7I1Z+WdjIQlwyl6bpaRwNGB0z8m6EoZNUvMdy1Q==',
+        'VSID': globalloginData?['vsid'] ?? "",
       },
       body: jsonEncode(payload),
     );
@@ -420,17 +433,20 @@ Future<Map<String, dynamic>> servicelistingapi() async {
     print(
       '🚗servicelistingapiresponse Status API Response Status: ${servicelistingapiresponse.statusCode}',
     );
+    print('🚗 servicelistingapi Payload: ${payload}');
     print(
-      '🚗 servicelistingapiresponse Status API Response Status: ${payload}',
+      '🚗 servicelistingapi Response Body: ${servicelistingapiresponse.body}',
     );
-    print(
-      '🚗 servicelistingapiresponse Status API Response Body: ${servicelistingapiresponse.body}',
-    );
+
+    final decodedResponse = jsonDecode(servicelistingapiresponse.body);
+    final responseData = decodedResponse['responseData'];
 
     return {
       'statusCode': servicelistingapiresponse.statusCode,
       'body': servicelistingapiresponse.body,
-      'success': servicelistingapiresponse.statusCode == 200,
+      'responseData': responseData,
+      'success':
+          servicelistingapiresponse.statusCode == 200 && responseData != null,
     };
   } catch (e) {
     print('❌ Error in servicelistingapiresponse: $e');
