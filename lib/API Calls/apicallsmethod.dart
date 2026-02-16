@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as path;
 import 'package:sqflite/sqflite.dart';
 import 'package:vface/importantvariable/variables.dart';
+import 'package:vface/loginscreen/loginsqlite/sqlitecodeforlogin.dart';
 
 Future<Map<String, dynamic>> lookupdeviceapi(String? deviceid) async {
   try {
@@ -364,25 +365,21 @@ Future<Map<String, dynamic>> loginpageapi(
 }
 
 Future<void> fetchDeviceData() async {
-  final dbPath = await getDatabasesPath();
-  final db = await openDatabase(path.join(dbPath, 'hostelia_login.db'));
+  final db = await LoginSQLiteHelper.database;
   final List<Map<String, dynamic>> DeviceMaps = await db.query('device_info');
   if (DeviceMaps.isNotEmpty) {
     globalDeviceData = DeviceMaps.first;
   }
   print("globalDeviceData : $globalDeviceData");
-  await db.close();
 }
 
 Future<void> fetchLoginData() async {
-  final dbPath = await getDatabasesPath();
-  final db = await openDatabase(path.join(dbPath, 'hostelia_login.db'));
+  final db = await LoginSQLiteHelper.database;
   final List<Map<String, dynamic>> loginMaps = await db.query('login_data');
   if (loginMaps.isNotEmpty) {
     globalloginData = loginMaps.first;
   }
   print("globalloginData : $globalloginData");
-  await db.close();
 }
 
 Future<Map<String, dynamic>> meetinglistapi() async {

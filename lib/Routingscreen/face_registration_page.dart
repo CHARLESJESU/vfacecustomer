@@ -154,8 +154,18 @@ class _FaceRegistrationPageState extends State<FaceRegistrationPage> {
 
     await fetchLoginData();
     print("globallogindata : $globalloginData");
+    int tempvptemplateid = 0;
+    if(globalloginData?['vptemplateID']==29||globalloginData?['vptemplateID']==1){
+  tempvptemplateid=2;
+    }
+    else if(globalloginData?['vptemplateID']==41||globalloginData?['vptemplateID']==42){
+  tempvptemplateid=43;
+    }
+    else{
+      tempvptemplateid=globalloginData?['vptemplateID']??0;
+    }
     String url =
-        "https://$vfaceproductionbaseurl/register_page?vSID=${globalloginData?['vsid']}&vpoId=${globalloginData?['vpoid']}&attendanceTypeId=0&activityId=0&attendanceStatus=0&vbpId=${globalloginData?['vbpId']}&vpTemplateId=${globalloginData?['vptemplateID']}";
+        "https://$vfaceproductionbaseurl/register_page?vSID=${globalloginData?['vsid']}&vpoId=${globalloginData?['vpoid']}&attendanceTypeId=0&activityId=0&attendanceStatus=0&vbpId=${globalloginData?['vbpId']}&vpTemplateId=$tempvptemplateid";
     print("Face Registration URL: $url");
     _controller.loadRequest(Uri.parse(url));
   }

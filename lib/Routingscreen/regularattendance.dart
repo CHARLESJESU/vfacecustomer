@@ -156,8 +156,15 @@ class _RegularAttendanceState extends State<RegularAttendance> {
     });
 
     await fetchLoginData();
+        int tempvptemplateid = 0;
+    if(globalloginData?['vptemplateID']==29||globalloginData?['vptemplateID']==1){
+  tempvptemplateid=2;
+    }
+    if(globalloginData?['vptemplateID']==41||globalloginData?['vptemplateID']==42){
+  tempvptemplateid=43;
+    }
     String url =
-        "https://$vfaceproductionbaseurl/register_page?vSID=${globalloginData?['vsid']}&vpoId=${globalloginData?['vpoid']}&attendanceTypeId=${widget.attendanceTypeId}&activityId=${widget.activityId}&attendanceStatus=${widget.attendanceStatus}&vbpId=${globalloginData?['vbpId']}&vpTemplateId=${globalloginData?['vptemplateID']}";
+        "https://$vfaceproductionbaseurl/recognize_page?vSID=${globalloginData?['vsid']}&vpoId=${globalloginData?['vpoid']}&attendanceTypeId=${widget.attendanceTypeId}&activityId=${widget.activityId}&attendanceStatus=${widget.attendanceStatus}&vbpId=${globalloginData?['vbpId']}&vpTemplateId=$tempvptemplateid";
     _controller.loadRequest(Uri.parse(url));
     print("Regular Attendance URL: $url");
   }
