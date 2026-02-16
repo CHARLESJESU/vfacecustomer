@@ -78,10 +78,11 @@ class _SplashScreenState extends State<SplashScreen>
   Future<void> _initializeSplashScreen() async {
     try {
       // First, check if device is registered
-      final storedDeviceId = await LoginSQLiteHelper.getDeviceID();
-      print('📱 Stored Device ID: $storedDeviceId');
+      await api.fetchDeviceData();
+      print('📱 Stored Device ID: $globalDeviceData');
 
-      if (storedDeviceId == null || storedDeviceId.isEmpty) {
+      if (globalDeviceData?['device_id'] == null ||
+          globalDeviceData?['device_id'].isEmpty) {
         // Device NOT registered, go to registration screen
         if (mounted) {
           Navigator.pushReplacement(
@@ -95,17 +96,17 @@ class _SplashScreenState extends State<SplashScreen>
       }
 
       // Refresh device config (vpid, vptemplateID etc) from server
-      await api.lookupdeviceapi(storedDeviceId);
+      await api.lookupdeviceapi(globalDeviceData?['device_id']);
 
       // Device IS registered, now check if logged in
-      final loginData = await LoginSQLiteHelper.getLoginData();
+      await api.fetchLoginData();
 
-      if (loginData != null) {
+      if (globalloginData != null) {
         // Load stored data into global variables
-        _loadStoredDataIntoVariables(loginData);
 
         // Check vsid and navigate accordingly
-        if (globalDeviceData?['vsid'] == null || globalDeviceData?['vsid'].isEmpty) {
+        if (globalloginData?['vsid'] == null ||
+            globalloginData?['vsid'].isEmpty) {
           // Device registered but session expired or vsid missing, go to login
           if (mounted) {
             Navigator.pushReplacement(
@@ -145,24 +146,6 @@ class _SplashScreenState extends State<SplashScreen>
   }
 
   // Load stored data into global variables using the new table structure
-  void _loadStoredDataIntoVariables(Map<String, dynamic> loginData) {
-    // Use the new table field names
-    managerName = loginData['fname']; // Changed from 'manager_name' to 'fname'
-    vmid = loginData['vmid'];
-    vpid = loginData['vpid'];
-    vpoid = loginData['vpoid'];
-    vbpid = loginData['vbpid'];
-    vptemplateID = loginData['vptemplateID'];
-    ssoGroupId = loginData['ssoGroupId'];
-
-    // Set mobile number and password in controllers
-    loginmobilenumber.text = loginData['mobileNumber'] ?? '';
-    loginpassword.text = loginData['password'] ?? '';
-
-    print(
-      'Loaded stored data: Manager=$managerName, VMID=$vmid, vSID=${globalDeviceData?['vsid']}, vptemplateID=$vptemplateID',
-    );
-  }
 
   @override
   void dispose() {

@@ -85,13 +85,11 @@ class LoginSQLiteHelper {
       'fname': responseData['fname'] ?? responseBody['fname'] ?? '',
       'vpoid': responseData['vpoid'] ?? responseBody['vpoid'] ?? 0,
       'vpid': responseData['vpid'] ?? responseBody['vpid'] ?? 0,
-      'vbpId': responseData['vbpId'] ?? responseBody['vbpId'] ?? 0,
+      'vbpId': responseData['vbpid'] ?? responseBody['vbpid'] ?? 0,
       'vmid': responseData['vmid'] ?? responseBody['vmid'] ?? 0,
       'vmTypeId': responseData['vmTypeId'] ?? responseBody['vmTypeId'] ?? 0,
       'unitid': responseData['unitid'] ?? responseBody['unitid'] ?? 0,
-      'vptemplateID':
-          globalDeviceData?['vptemplateID'] ??
-          0,
+      'vptemplateID': globalDeviceData?['vptemplateID'] ?? 0,
       'vsid': responseData['vsid'] ?? responseBody['vsid'] ?? '',
       'login_date': DateTime.now().toIso8601String(),
     };
@@ -106,11 +104,6 @@ class LoginSQLiteHelper {
   }
 
   // Get login data
-  static Future<Map<String, dynamic>?> getLoginData() async {
-    final db = await database;
-    final maps = await db.query('login_data', orderBy: 'id DESC', limit: 1);
-    return maps.isNotEmpty ? maps.first : null;
-  }
 
   // Clear login data
   static Future<void> clearLoginData() async {
@@ -137,9 +130,4 @@ class LoginSQLiteHelper {
   }
 
   // Get device ID
-  static Future<String?> getDeviceID() async {
-    final db = await database;
-    final maps = await db.query('device_info', limit: 1);
-    return maps.isNotEmpty ? maps.first['device_id'] as String? : null;
-  }
 }
