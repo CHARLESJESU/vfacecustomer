@@ -179,9 +179,34 @@ class _FaceRegistrationPageState extends State<FaceRegistrationPage> {
   }
 
   @override
+  void dispose() {
+    // Comprehensive WebView cleanup
+    try {
+      _controller.clearCache();
+      _controller.clearLocalStorage();
+      _controller.runJavaScript('window.location.reload();');
+    } catch (e) {
+      // Handle any disposal errors silently
+    }
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.backgroundGray,
+    return WillPopScope(
+      onWillPop: () async {
+        // Comprehensive WebView cleanup before navigating back
+        try {
+          await _controller.runJavaScript('window.location.reload();');
+          await _controller.clearCache();
+          await _controller.clearLocalStorage();
+        } catch (e) {
+          // Handle any errors silently
+        }
+        return true;
+      },
+      child: Scaffold(
+        backgroundColor: AppColors.backgroundGray,
       appBar: AppBar(
         title: const Text(
           'Face Registration',
@@ -192,7 +217,17 @@ class _FaceRegistrationPageState extends State<FaceRegistrationPage> {
         iconTheme: const IconThemeData(color: Colors.black),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
-          onPressed: () => Navigator.pop(context),
+          onPressed: () async {
+            // Comprehensive WebView cleanup before navigating back
+            try {
+              await _controller.runJavaScript('window.location.reload();');
+              await _controller.clearCache();
+              await _controller.clearLocalStorage();
+            } catch (e) {
+              // Handle any errors silently
+            }
+            Navigator.pop(context);
+          },
         ),
       ),
       body: Padding(
@@ -255,6 +290,7 @@ class _FaceRegistrationPageState extends State<FaceRegistrationPage> {
           ],
         ),
       ),
+    ),
     );
   }
 }

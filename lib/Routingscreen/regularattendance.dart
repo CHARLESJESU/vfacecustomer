@@ -160,8 +160,11 @@ class _RegularAttendanceState extends State<RegularAttendance> {
     if(globalloginData?['vptemplateID']==29||globalloginData?['vptemplateID']==1){
   tempvptemplateid=2;
     }
-    if(globalloginData?['vptemplateID']==41||globalloginData?['vptemplateID']==42){
+    else if(globalloginData?['vptemplateID']==41||globalloginData?['vptemplateID']==42){
   tempvptemplateid=43;
+    }
+    else{
+      tempvptemplateid=globalloginData?['vptemplateID']??0;
     }
     String url =
         "https://$vfaceproductionbaseurl/recognize_page?vSID=${globalloginData?['vsid']}&vpoId=${globalloginData?['vpoid']}&attendanceTypeId=${widget.attendanceTypeId}&activityId=${widget.activityId}&attendanceStatus=${widget.attendanceStatus}&vbpId=${globalloginData?['vbpId']}&vpTemplateId=$tempvptemplateid";
@@ -178,9 +181,34 @@ class _RegularAttendanceState extends State<RegularAttendance> {
   }
 
   @override
+  void dispose() {
+    // Comprehensive WebView cleanup
+    try {
+      _controller.clearCache();
+      _controller.clearLocalStorage();
+      _controller.runJavaScript('window.location.reload();');
+    } catch (e) {
+      // Handle any disposal errors silently
+    }
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.backgroundGray,
+    return WillPopScope(
+      onWillPop: () async {
+        // Comprehensive WebView cleanup before navigating back
+        try {
+          await _controller.runJavaScript('window.location.reload();');
+          await _controller.clearCache();
+          await _controller.clearLocalStorage();
+        } catch (e) {
+          // Handle any errors silently
+        }
+        return true;
+      },
+      child: Scaffold(
+        backgroundColor: AppColors.backgroundGray,
       appBar: AppBar(
         title: Text(
           widget.appBarTitle,
@@ -191,7 +219,17 @@ class _RegularAttendanceState extends State<RegularAttendance> {
         iconTheme: const IconThemeData(color: Colors.black),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
-          onPressed: () => Navigator.pop(context),
+          onPressed: () async {
+            // Comprehensive WebView cleanup before navigating back
+            try {
+              await _controller.runJavaScript('window.location.reload();');
+              await _controller.clearCache();
+              await _controller.clearLocalStorage();
+            } catch (e) {
+              // Handle any errors silently
+            }
+            Navigator.pop(context);
+          },
         ),
       ),
       body: Padding(
@@ -227,6 +265,7 @@ class _RegularAttendanceState extends State<RegularAttendance> {
           ),
         ),
       ),
+    ),
     );
   }
 }
