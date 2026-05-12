@@ -87,11 +87,17 @@ class _LoginscreenState extends State<Loginscreen> {
       // Step 2: Perform Login (Step 1 is now handled in DeviceRegistrationScreen)
       final vpidValue = globalDeviceData?['vpid'];
       final vpidInt = vpidValue is int ? vpidValue : int.tryParse(vpidValue?.toString() ?? '') ?? 0;
-      
+
+      print('Calling baseurl API with: $vfaceproductionbaseurl');
+      await api.baseurl(vfaceproductionbaseurl);
+      print('baseurl API completed');
+      print('Base URL API response body: $baseurlresponsebody');
+      print('Base URL API result: $baseurlresult');
+      print('Global Device vpid after baseurl API: $vpid');
       final loginResponse = await api.loginpageapi(
         loginmobilenumber.text,
         passwordController.text,
-        vpidInt,
+        vpid,
       );
 
       final loginStatusCode = loginResponse['statusCode'] as int;

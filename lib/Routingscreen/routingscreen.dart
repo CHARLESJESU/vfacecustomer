@@ -1,12 +1,16 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:vface/importantvariable/variables.dart';
 import 'package:vface/util/responsive_utils.dart';
 import '../Colorcodes/colorcode.dart';
 import '../loginscreen/loginscreen.dart';
 import 'face_registration_page.dart';
-import 'regularattendance.dart';
+import 'payment_webview_page.dart';
 import '../API Calls/apicallsmethod.dart' as api;
 import '../loginscreen/loginsqlite/sqlitecodeforlogin.dart';
+import 'upi_payment_options_page.dart';
 
 class RoutingScreen extends StatelessWidget {
   const RoutingScreen({super.key});
@@ -90,8 +94,8 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   bool _isLoadingData = false;
-  Map<String, dynamic>? _serviceData;
-  List<dynamic>? _meetingData;
+  bool _isRefreshingWallet = false;
+  double _walletBalance = 0.0;
 
   @override
   void initState() {
@@ -104,19 +108,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
     try {
       await api.fetchLoginData();
-      final serviceResponse = await api.servicelistingapi();
-
-      if (mounted && serviceResponse['success'] == true) {
-        setState(() => _serviceData = serviceResponse['responseData']);
-
-        // Call meeting list API if meeting manager is enabled
-        if (_serviceData?['meetingManager'] == 1) {
-          final meetingResponse = await api.meetinglistapi();
-          if (mounted && meetingResponse['success'] == true) {
-            setState(() => _meetingData = meetingResponse['responseData']);
-          }
-        }
-      }
+      await _fetchWalletBalance();
+      await api.servicelistingapi();
     } catch (e) {
       // Handle error silently
     } finally {
@@ -124,44 +117,368 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  Future<void> _fetchWalletBalance() async {
+    if (mounted) {
+      setState(() => _isRefreshingWallet = true);
+    }
+
+    try {
+      if (globalloginData == null) {
+        await api.fetchLoginData();
+      }
+
+      final walletResponse = await api.lookupwallentbyvmidandvmtypeid(
+        globalloginData?['vmTypeId'] as int?,
+        globalloginData?['vmid'] as int?,
+      );
+      _updateWalletBalance(walletResponse['body'] as String?);
+    } catch (e) {
+      // Handle error silently
+    } finally {
+      if (mounted) {
+        setState(() => _isRefreshingWallet = false);
+      }
+    }
+  }
+
+  String? _extractCashInBaseUrl(String? responseBody) {
+    if (responseBody == null || responseBody.isEmpty) {
+      return null;
+    }
+
+    try {
+      final decodedBody = jsonDecode(responseBody);
+      if (decodedBody is Map<String, dynamic>) {
+        final responseResult = decodedBody['result'];
+        if (responseResult is Map<String, dynamic>) {
+          return responseResult['baseurl']?.toString();
+        }
+      }
+    } catch (e) {
+      return null;
+    }
+
+    return null;
+  }
+
+  Future<void> _showTopupDialog() async {
+    final controller = TextEditingController();
+    String? fieldError;
+    bool isLoading = false;
+
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setStateDialog) => AlertDialog(
+          title: const Text('Topup Wallet'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: controller,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                decoration: InputDecoration(
+                  labelText: 'Amount',
+                  errorText: fieldError,
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: isLoading ? null : () => Navigator.of(dialogContext).pop(),
+              child: Text(
+                'Cancel',
+                style: TextStyle(color: Colors.grey[700]),
+              ),
+            ),
+            ElevatedButton(
+              onPressed: isLoading
+                  ? null
+                  : () async {
+                      final input = controller.text.trim();
+                      final amount = double.tryParse(input) ?? -1;
+                      if (amount <= 0) {
+                        setStateDialog(() => fieldError = 'Enter amount greater than zero');
+                        return;
+                      }
+                      if (amount > _walletBalance) {
+                        setStateDialog(() => fieldError = 'Amount exceeds wallet balance');
+                        return;
+                      }
+
+                      setStateDialog(() => isLoading = true);
+                      final resp = await api.vcashincreateapi(amount);
+                      setStateDialog(() => isLoading = false);
+
+                      if (resp['success'] == true) {
+                        if (dialogContext.mounted) Navigator.of(dialogContext).pop();
+                        if (mounted) {
+                          final paymentUrl =
+                              (resp['baseurl']?.toString().isNotEmpty == true)
+                                  ? resp['baseurl'].toString()
+                                  : _extractCashInBaseUrl(resp['body'] as String?);
+
+                          if (paymentUrl == null || paymentUrl.isEmpty) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Payment URL was not returned by the server'),
+                              ),
+                            );
+                            return;
+                          }
+
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(content: Text('Topup request successful')),
+                          );
+
+                          await Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => PaymentWebViewPage(url: paymentUrl),
+                            ),
+                          );
+
+                          await _fetchWalletBalance();
+                        }
+                      } else {
+                        final msg = resp['body'] ?? 'Topup failed';
+                        if (dialogContext.mounted) {
+                          ScaffoldMessenger.of(dialogContext).showSnackBar(
+                            SnackBar(content: Text('Topup failed: $msg')),
+                          );
+                        }
+                      }
+                    },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.vfacedarkblue,
+                foregroundColor: Colors.white,
+                elevation: 0,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+              ),
+              child: isLoading
+                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                  : const Text('Topup'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _updateWalletBalance(String? responseBody) {
+    if (responseBody == null || responseBody.isEmpty) {
+      return;
+    }
+
+    try {
+      final decodedResponse = jsonDecode(responseBody) as Map<String, dynamic>;
+      final responseData = decodedResponse['data'] as Map<String, dynamic>?;
+      final wallets = responseData?['wallet'] as List<dynamic>?;
+      final firstWallet = wallets?.isNotEmpty == true
+          ? wallets!.first as Map<String, dynamic>
+          : null;
+      final balanceValue = firstWallet?['walletBalance'];
+
+      if (!mounted) {
+        _walletBalance = _parseBalance(balanceValue);
+        return;
+      }
+
+      setState(() {
+        _walletBalance = _parseBalance(balanceValue);
+      });
+    } catch (_) {
+      // Keep the existing balance if the response shape is unexpected.
+    }
+  }
+
+  double _parseBalance(dynamic balanceValue) {
+    if (balanceValue is num) {
+      return balanceValue.toDouble();
+    }
+
+    if (balanceValue is String) {
+      return double.tryParse(balanceValue) ?? _walletBalance;
+    }
+
+    return _walletBalance;
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor:AppColors.borderGray,
+      backgroundColor: AppColors.borderGray,
       body: SingleChildScrollView(
         child: Padding(
           padding: EdgeInsets.all(ResponsiveUtils.getPadding(context, 16)),
           child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (_isLoadingData)
-                  const Padding(
-                    padding: EdgeInsets.only(bottom: 16.0),
-                    child: LinearProgressIndicator(
-                      backgroundColor: Colors.transparent,
-                      valueColor: AlwaysStoppedAnimation<Color>(
-                        AppColors.primarySkyBlue,
-                      ),
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (_isLoadingData)
+                const Padding(
+                  padding: EdgeInsets.only(bottom: 16.0),
+                  child: LinearProgressIndicator(
+                    backgroundColor: Colors.transparent,
+                    valueColor: AlwaysStoppedAnimation<Color>(
+                      AppColors.primarySkyBlue,
                     ),
                   ),
-                _buildFaceRegistrationCard(context),
-                if (_serviceData?['offManAttendance'] == 1) ...[
-                  SizedBox(height: ResponsiveUtils.getPadding(context, 24)),
-                  _buildRegularAttendanceSection(context),
-                ],
-                if (_serviceData?['meetingManager'] == 1) ...[
-                  SizedBox(height: ResponsiveUtils.getPadding(context, 24)),
-                  _buildMeetingManagerSection(context),
-                ],
-                if (_serviceData?['callsheet'] == 1) ...[
-                  SizedBox(height: ResponsiveUtils.getPadding(context, 24)),
-                  _buildActiveCallsheetsSection(context),
-                ],
-              ],
-            ),
+                ),
+              _buildFaceRegistrationCard(context),
+              SizedBox(height: ResponsiveUtils.getPadding(context, 20)),
+              _buildWalletCard(context),
+              SizedBox(height: ResponsiveUtils.getPadding(context, 20)),
+              _buildUPIPaymentCard(context),
+              SizedBox(height: ResponsiveUtils.getPadding(context, 20)),
+            ],
           ),
         ),
-      
+      ),
+    );
+  }
+
+  Widget _buildWalletCard(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 15,
+            offset: const Offset(0, 5),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(20),
+        child: Stack(
+          children: [
+            Positioned(
+              right: -30,
+              top: -30,
+              child: Container(
+                width: 120,
+                height: 120,
+                decoration: BoxDecoration(
+                  color: AppColors.primarySkyBlue.withOpacity(0.05),
+                  shape: BoxShape.circle,
+                ),
+              ),
+            ),
+            Padding(
+              padding: EdgeInsets.all(ResponsiveUtils.getPadding(context, 20)),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Expanded(
+                    child: Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: AppColors.primarySkyBlue.withOpacity(0.12),
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: Icon(
+                            Icons.account_balance_wallet_rounded,
+                            color: AppColors.vfacedarkblue,
+                            size: ResponsiveUtils.getIconSize(context, 24),
+                          ),
+                        ),
+                        const SizedBox(width: 16),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Wallet Balance',
+                              style: TextStyle(
+                                fontSize: ResponsiveUtils.getFontSize(context, 14),
+                                color: AppColors.subtitleGray,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                            Text(
+                              '₹ ${_walletBalance.toStringAsFixed(2)}',
+                              style: TextStyle(
+                                fontSize: ResponsiveUtils.getFontSize(context, 20),
+                                fontWeight: FontWeight.bold,
+                                color: Colors.black87,
+                                letterSpacing: -0.5,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Material(
+                        color: Colors.transparent,
+                        child: InkWell(
+                          onTap: _isRefreshingWallet ? null : _fetchWalletBalance,
+                          borderRadius: BorderRadius.circular(14),
+                          child: Container(
+                            width: 34,
+                            height: 34,
+                            decoration: BoxDecoration(
+                              color: AppColors.primarySkyBlue.withOpacity(0.08),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: _isRefreshingWallet
+                                ? const Padding(
+                                    padding: EdgeInsets.all(7),
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      valueColor: AlwaysStoppedAnimation<Color>(
+                                        AppColors.primarySkyBlue,
+                                      ),
+                                    ),
+                                  )
+                                : const Icon(
+                                    Icons.refresh_rounded,
+                                    size: 18,
+                                    color: AppColors.primarySkyBlue,
+                                  ),
+                          ),
+                        ),
+                      ),
+                      SizedBox(width: ResponsiveUtils.getPadding(context, 10)),
+                      ElevatedButton(
+                        onPressed: _isRefreshingWallet ? null : _showTopupDialog,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.vfacedarkblue,
+                          foregroundColor: Colors.white,
+                          elevation: 0,
+                          padding: EdgeInsets.symmetric(
+                            horizontal: ResponsiveUtils.getPadding(context, 16),
+                            vertical: ResponsiveUtils.getPadding(context, 12),
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        child: Text(
+                          'Topup',
+                          style: TextStyle(
+                            fontSize: ResponsiveUtils.getFontSize(context, 14),
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -177,9 +494,9 @@ class _HomeScreenState extends State<HomeScreen> {
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
-            color: AppColors.subtitleGray,
+            color: AppColors.subtitleGray.withOpacity(0.3),
             blurRadius: 10,
-            offset: const Offset(0, 1),
+            offset: const Offset(0, 4),
           ),
         ],
       ),
@@ -367,415 +684,100 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildRegularAttendanceSection(BuildContext context) {
+  Widget _buildUPIPaymentCard(BuildContext context) {
     return GestureDetector(
       onTap: () {
         Navigator.push(
           context,
-          MaterialPageRoute(
-            builder: (context) => const RegularAttendance(
-              appBarTitle: 'Regular Attendance',
-              attendanceTypeId: 1,
-              activityId: 0,
-              attendanceStatus: 0,
-            ),
-          ),
+          MaterialPageRoute(builder: (context) => const UPIPaymentOptionsPage()),
         );
       },
       child: Container(
+        width: double.infinity,
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(20),
           boxShadow: [
             BoxShadow(
               color: Colors.black.withOpacity(0.05),
-              blurRadius: 10,
-              offset: const Offset(0, 2),
+              blurRadius: 15,
+              offset: const Offset(0, 5),
             ),
           ],
         ),
-        child: Padding(
-          padding: EdgeInsets.all(ResponsiveUtils.getPadding(context, 20)),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(20),
+          child: Stack(
             children: [
-              Text(
-                'Regular Attendance',
-                style: TextStyle(
-                  fontSize: ResponsiveUtils.getFontSize(context, 16),
-                  fontWeight: FontWeight.bold,
-                  color: Colors.black87,
+              Positioned(
+                right: -20,
+                top: -20,
+                child: Container(
+                  width: 100,
+                  height: 100,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF9C27B0).withOpacity(0.05),
+                    shape: BoxShape.circle,
+                  ),
                 ),
               ),
-              Icon(
-                Icons.arrow_forward_ios,
-                size: ResponsiveUtils.getIconSize(context, 16),
-                color: Colors.grey[400],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildMeetingManagerSection(BuildContext context) {
-    // If no meeting data, show empty state
-    if (_meetingData == null || _meetingData!.isEmpty) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'Active Meetings',
-                style: TextStyle(
-                  fontSize: ResponsiveUtils.getFontSize(context, 18),
-                  fontWeight: FontWeight.bold,
-                  color: Colors.black87,
-                ),
-              ),
-            ],
-          ),
-          SizedBox(height: ResponsiveUtils.getPadding(context, 12)),
-          Container(
-            padding: EdgeInsets.all(ResponsiveUtils.getPadding(context, 20)),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.05),
-                  blurRadius: 10,
-                  offset: const Offset(0, 2),
-                ),
-              ],
-            ),
-            child: Center(
-              child: Text(
-                'No active meetings',
-                style: TextStyle(
-                  fontSize: ResponsiveUtils.getFontSize(context, 14),
-                  color: Colors.grey[600],
-                ),
-              ),
-            ),
-          ),
-        ],
-      );
-    }
-
-    // Get first meeting from the list
-    final meeting = _meetingData!.first;
-    final meetingName = meeting['meetingName'] ?? 'Unknown Meeting';
-    final meetingStartTime = meeting['meetingStartTime'] ?? '';
-    final totalAttendees = meeting['totalAttendees'] ?? 0;
-    final meetingDateInt = meeting['meetingDate'];
-
-    // Format date from YYYYMMDD to readable format
-    String formattedDate = '';
-    if (meetingDateInt != null) {
-      final dateStr = meetingDateInt.toString();
-      if (dateStr.length == 8) {
-        final year = dateStr.substring(0, 4);
-        final month = dateStr.substring(4, 6);
-        final day = dateStr.substring(6, 8);
-        formattedDate = '$day/$month/$year';
-      }
-    }
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // Section Header with LIVE badge
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              'Active Meetings',
-              style: TextStyle(
-                fontSize: ResponsiveUtils.getFontSize(context, 18),
-                fontWeight: FontWeight.bold,
-                color: Colors.black87,
-              ),
-            ),
-            Container(
-              padding: EdgeInsets.symmetric(
-                horizontal: ResponsiveUtils.getPadding(context, 12),
-                vertical: ResponsiveUtils.getPadding(context, 4),
-              ),
-              decoration: BoxDecoration(
-                color: AppColors.liveRed,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Text(
-                'LIVE',
-                style: TextStyle(
-                  fontSize: ResponsiveUtils.getFontSize(context, 11),
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ),
-          ],
-        ),
-        SizedBox(height: ResponsiveUtils.getPadding(context, 12)),
-
-        // Meeting Card
-        GestureDetector(
-          onTap: () {
-            final meetingId = meeting['meetingId'] ?? 0;
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (context) => RegularAttendance(
-                  appBarTitle: 'Active Meeting',
-                  attendanceTypeId: 2,
-                  activityId: meetingId,
-                  attendanceStatus: 0,
-                ),
-              ),
-            );
-          },
-          child: Container(
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.05),
-                  blurRadius: 10,
-                  offset: const Offset(0, 2),
-                ),
-              ],
-            ),
-            child: ListTile(
-              contentPadding: EdgeInsets.symmetric(
-                horizontal: ResponsiveUtils.getPadding(context, 16),
-                vertical: ResponsiveUtils.getPadding(context, 8),
-              ),
-              leading: Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  color: AppColors.primarySkyBlue.withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: const Icon(
-                  Icons.groups,
-                  color: AppColors.primarySkyBlue,
-                  size: 24,
-                ),
-              ),
-              title: Text(
-                meetingName,
-                style: TextStyle(
-                  fontSize: ResponsiveUtils.getFontSize(context, 16),
-                  fontWeight: FontWeight.bold,
-                  color: Colors.black87,
-                ),
-              ),
-              subtitle: Row(
-                children: [
-                  if (formattedDate.isNotEmpty) ...[
-                    Icon(
-                      Icons.calendar_today,
-                      size: ResponsiveUtils.getIconSize(context, 14),
-                      color: Colors.grey[600],
-                    ),
-                    const SizedBox(width: 4),
-                    Flexible(
-                      child: Text(
-                        formattedDate,
-                        style: TextStyle(
-                          fontSize: ResponsiveUtils.getFontSize(context, 12),
-                          color: Colors.grey[600],
-                        ),
-                        overflow: TextOverflow.ellipsis,
+              Padding(
+                padding: EdgeInsets.all(ResponsiveUtils.getPadding(context, 20)),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(
+                      child: Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF9C27B0).withOpacity(0.12),
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: Icon(
+                              Icons.qr_code_2,
+                              color: const Color(0xFF9C27B0),
+                              size: ResponsiveUtils.getIconSize(context, 24),
+                            ),
+                          ),
+                          const SizedBox(width: 16),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Quick Payment',
+                                style: TextStyle(
+                                  fontSize: ResponsiveUtils.getFontSize(context, 14),
+                                  color: AppColors.subtitleGray,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                              Text(
+                                'Pay via UPI',
+                                style: TextStyle(
+                                  fontSize: ResponsiveUtils.getFontSize(context, 18),
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.black87,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
                       ),
                     ),
-                    const SizedBox(width: 8),
-                  ],
-                  if (meetingStartTime.isNotEmpty) ...[
                     Icon(
-                      Icons.access_time,
-                      size: ResponsiveUtils.getIconSize(context, 14),
-                      color: Colors.grey[600],
+                      Icons.arrow_forward,
+                      color: Colors.grey[400],
                     ),
-                    const SizedBox(width: 4),
-                    Text(
-                      meetingStartTime,
-                      style: TextStyle(
-                        fontSize: ResponsiveUtils.getFontSize(context, 12),
-                        color: Colors.grey[600],
-                      ),
-                    ),
-                    const SizedBox(width: 8),
                   ],
-                  Icon(
-                    Icons.person,
-                    size: ResponsiveUtils.getIconSize(context, 14),
-                    color: Colors.grey[600],
-                  ),
-                  const SizedBox(width: 4),
-                  Text(
-                    '$totalAttendees',
-                    style: TextStyle(
-                      fontSize: ResponsiveUtils.getFontSize(context, 12),
-                      color: Colors.grey[600],
-                    ),
-                  ),
-                ],
-              ),
-              trailing: Icon(
-                Icons.arrow_forward_ios,
-                size: ResponsiveUtils.getIconSize(context, 16),
-                color: Colors.grey[400],
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildActiveCallsheetsSection(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // Section Header
-        Text(
-          'Active Callsheets',
-          style: TextStyle(
-            fontSize: ResponsiveUtils.getFontSize(context, 18),
-            fontWeight: FontWeight.bold,
-            color: Colors.black87,
-          ),
-        ),
-        SizedBox(height: ResponsiveUtils.getPadding(context, 12)),
-
-        // Callsheet Card 1 - Morning Shift Handover
-        _buildCallsheetCard(
-          context,
-          'Morning Shift Handover',
-          'IN PROGRESS',
-          '#4492',
-          Icons.assignment,
-          AppColors.primarySkyBlue,
-          AppColors.primarySkyBlue,
-        ),
-
-        SizedBox(height: ResponsiveUtils.getPadding(context, 12)),
-
-        // Callsheet Card 2 - Deep Cleaning Audit
-        _buildCallsheetCard(
-          context,
-          'Deep Cleaning Audit',
-          'PENDING',
-          '#4495',
-          Icons.cleaning_services,
-          Colors.grey,
-          Colors.grey,
-        ),
-      ],
-    );
-  }
-
-  Widget _buildCallsheetCard(
-    BuildContext context,
-    String title,
-    String status,
-    String id,
-    IconData icon,
-    Color iconColor,
-    Color statusColor,
-  ) {
-    return GestureDetector(
-      onTap: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => const RegularAttendance(
-              appBarTitle: 'Callsheet',
-              attendanceTypeId: 1,
-              activityId: 0,
-              attendanceStatus: 0,
-            ),
-          ),
-        );
-      },
-      child: Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.05),
-              blurRadius: 10,
-              offset: const Offset(0, 2),
-            ),
-          ],
-        ),
-        child: ListTile(
-          contentPadding: EdgeInsets.symmetric(
-            horizontal: ResponsiveUtils.getPadding(context, 16),
-            vertical: ResponsiveUtils.getPadding(context, 8),
-          ),
-          leading: Container(
-            width: 48,
-            height: 48,
-            decoration: BoxDecoration(
-              color: iconColor.withOpacity(0.1),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(icon, color: iconColor, size: 24),
-          ),
-          title: Text(
-            title,
-            style: TextStyle(
-              fontSize: ResponsiveUtils.getFontSize(context, 16),
-              fontWeight: FontWeight.bold,
-              color: Colors.black87,
-            ),
-          ),
-          subtitle: Row(
-            children: [
-              Container(
-                padding: EdgeInsets.symmetric(
-                  horizontal: ResponsiveUtils.getPadding(context, 8),
-                  vertical: ResponsiveUtils.getPadding(context, 2),
-                ),
-                decoration: BoxDecoration(
-                  color: statusColor.withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  status,
-                  style: TextStyle(
-                    fontSize: ResponsiveUtils.getFontSize(context, 11),
-                    color: statusColor,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Text(
-                'ID: $id',
-                style: TextStyle(
-                  fontSize: ResponsiveUtils.getFontSize(context, 12),
-                  color: Colors.grey[600],
                 ),
               ),
             ],
-          ),
-          trailing: Icon(
-            Icons.arrow_forward_ios,
-            size: ResponsiveUtils.getIconSize(context, 16),
-            color: Colors.grey[400],
           ),
         ),
       ),
     );
   }
 }
+

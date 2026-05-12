@@ -81,19 +81,23 @@ class _SplashScreenState extends State<SplashScreen>
       await api.fetchDeviceData();
       print('📱 Stored Device ID: $globalDeviceData');
 
-      if (globalDeviceData?['device_id'] == null ||
-          globalDeviceData?['device_id'].isEmpty) {
-        // Device NOT registered, go to registration screen
-        if (mounted) {
-          Navigator.pushReplacement(
-            context,
-            MaterialPageRoute(
-              builder: (context) => const DeviceRegistrationScreen(),
-            ),
-          );
-        }
-        return;
-      }
+      // if (globalDeviceData?['device_id'] == null ||
+      //     globalDeviceData?['device_id'].isEmpty) {
+      //   // Device NOT registered, go to registration screen
+      //   if (mounted) {
+      //     // Navigator.pushReplacement(
+      //     //   context,
+      //     //   MaterialPageRoute(
+      //     //     builder: (context) => const DeviceRegistrationScreen(),
+      //     //   ),
+      //     // );
+      //     Navigator.pushReplacement(
+      //       context,
+      //       MaterialPageRoute(builder: (context) => const RoutingScreen()),
+      //     );
+      //   }
+      //   return;
+      // }
 
       // Refresh device config (vpid, vptemplateID etc) from server
       await api.lookupdeviceapi(globalDeviceData?['device_id']);
@@ -113,6 +117,10 @@ class _SplashScreenState extends State<SplashScreen>
               context,
               MaterialPageRoute(builder: (context) => const Loginscreen()),
             );
+            // Navigator.pushReplacement(
+            //   context,
+            //   MaterialPageRoute(builder: (context) => const RoutingScreen()),
+            // );
           }
         } else {
           // Logged in and device registered, go to home
@@ -130,18 +138,22 @@ class _SplashScreenState extends State<SplashScreen>
             context,
             MaterialPageRoute(builder: (context) => const Loginscreen()),
           );
+          // Navigator.pushReplacement(
+          //   context,
+          //   MaterialPageRoute(builder: (context) => const RoutingScreen()),
+          // );
         }
       }
     } catch (e) {
       print('Error during splash initialization: $e');
-      if (mounted) {
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(
-            builder: (context) => const DeviceRegistrationScreen(),
-          ),
-        );
-      }
+      // if (mounted) {
+      //   Navigator.pushReplacement(
+      //     context,
+      //     MaterialPageRoute(
+      //       builder: (context) => const DeviceRegistrationScreen(),
+      //     ),
+      //   );
+      // }
     }
   }
 

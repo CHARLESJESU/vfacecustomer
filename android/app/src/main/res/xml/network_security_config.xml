@@ -5,7 +5,7 @@
         <domain includeSubdomains="true">vframework.in</domain>
         <domain includeSubdomains="true">vgate.vframework.in</domain>
         <domain includeSubdomains="true">vface.com</domain>
-        <domain includeSubdomains="true">vface.vframework.in</domain>
+        <domain includeSubdomains="true">devcpretailer.vframework.in</domain>
         <!-- System CA certificates -->
         <trust-anchors>
             <certificates src="system" />

@@ -165,7 +165,7 @@ class _FaceRegistrationPageState extends State<FaceRegistrationPage> {
       tempvptemplateid=globalloginData?['vptemplateID']??0;
     }
     String url =
-        "https://$vfaceproductionbaseurl/register_page?vSID=${globalloginData?['vsid']}&vpoId=${globalloginData?['vpoid']}&attendanceTypeId=0&activityId=0&attendanceStatus=0&vbpId=${globalloginData?['vbpId']}&vpTemplateId=$tempvptemplateid";
+        "https://devvface.vframework.in/register_page?vSID=${globalloginData?['vsid']}&vpoId=${globalloginData?['vpoid']}&attendanceTypeId=4&activityId=0&attendanceStatus=0&vbpId=${globalloginData?['vbpId']}&vpTemplateId=6";
     print("Face Registration URL: $url");
     _controller.loadRequest(Uri.parse(url));
   }

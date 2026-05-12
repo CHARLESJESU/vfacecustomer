@@ -167,7 +167,7 @@ class _RegularAttendanceState extends State<RegularAttendance> {
       tempvptemplateid=globalloginData?['vptemplateID']??0;
     }
     String url =
-        "https://$vfaceproductionbaseurl/recognize_page?vSID=${globalloginData?['vsid']}&vpoId=${globalloginData?['vpoid']}&attendanceTypeId=${widget.attendanceTypeId}&activityId=${widget.activityId}&attendanceStatus=${widget.attendanceStatus}&vbpId=${globalloginData?['vbpId']}&vpTemplateId=$tempvptemplateid";
+        "https://devvface.vframework.in/recognize_page?vSID=${globalloginData?['vsid']}&vpoId=${globalloginData?['vpoid']}&attendanceTypeId=${widget.attendanceTypeId}&activityId=${widget.activityId}&attendanceStatus=${widget.attendanceStatus}&vbpId=${globalloginData?['vbpId']}&vpTemplateId=$tempvptemplateid";
     _controller.loadRequest(Uri.parse(url));
     print("Regular Attendance URL: $url");
   }

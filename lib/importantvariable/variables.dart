@@ -29,14 +29,13 @@ int? ssoGroupId;
 int? vptemplateID;
 String? emailOrPhone;
 
-String vfacedevbaseurl = "devvface.vframework.in";
-String vfaceprobaseurl = "vface.vframework.in";
-String vfaceproductionbaseurl = vfaceprobaseurl;
+String vfacedevbaseurl = "devcpretailer.vframework.in";
+String vfaceproductionbaseurl = vfacedevbaseurl;
 
 final processRequest = Uri.parse(
-  'https://vgate.vframework.in/vgateapi/processRequest',
+  'https://devvgate.vframework.in/vgateapi/processRequest',
 );
 final processSessionRequest = Uri.parse(
-  'https://vgate.vframework.in/vgateapi/processSessionRequest',
+  'https://devvgate.vframework.in/vgateapi/processSessionRequest',
 );
 String hostelialogo = 'assets/vface-logo.png';

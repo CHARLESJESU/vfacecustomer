@@ -121,6 +121,7 @@ Future<Map<String, dynamic>> forgetpasswordapi() async {
 Future<void> baseurl(String? baseurl) async {
   print(processRequest);
   try {
+    print(baseurl);
     final response = await http
         .post(
           processRequest,
@@ -137,6 +138,7 @@ Future<void> baseurl(String? baseurl) async {
             throw TimeoutException('Base URL request timed out');
           },
         );
+        print("request for baseurl $baseurl");
     print("Base URL completed");
     if (response.statusCode == 200) {
       final responseBody = json.decode(response.body);
@@ -318,15 +320,16 @@ Future<Map<String, dynamic>> loginpageapi(
     print("🚗🚗🚗🚗🚗 $processRequest");
     print('Sending login payload: ${jsonEncode(payload)}');
     print('Using BASEURL: vface.vframework.in');
+    print('Global Device vpid: $vpid');
     final loginpageapiresponse = await http
         .post(
           processRequest,
           headers: <String, String>{
             'DEVICETYPE': '2',
             'Content-Type': 'application/json; charset=UTF-8',
-            'VPID': globalDeviceData?['vpid'] ?? '',
-            "BASEURL": "vface.vframework.in",
-            'VPTEMPLATEID': globalDeviceData?['vptemplateID'] ?? '',
+            'VPID': vpid?.toString() ?? '0',
+            "BASEURL": "devcpretailer.vframework.in",
+            'VPTEMPLATEID': '6',
             'VMETID':
                 'jcd3r0UZg4FnqnFKCfAZqwj+d5Y7TJhxN6vIvKsoJIT++90iKP3dELmti79Q+W7aVywvVbhfoF5bdW32p33PbRRTT27Jt3pahRrFzUe5s0jQBoeE0jOraLITDQ6RBv0QoscoOGxL7n0gEWtLE15Bl/HSF2kG5pQYft+ZyF4DNsLf7tGXTz+w/30bv6vMTGmwUIDWqbEet/+5AAjgxEMT/G4kiZifX0eEb3gMxycdMchucGbMkhzK+4bvZKmIjX+z6uz7xqb1SMgPnjKmoqCk8w833K9le4LQ3KSYkcVhyX9B0Q3dDc16JDtpEPTz6b8rTwY8puqlzfuceh5mWogYuA==',
           },
@@ -457,6 +460,117 @@ Future<Map<String, dynamic>> servicelistingapi() async {
     };
   } catch (e) {
     print('❌ Error in servicelistingapiresponse: $e');
+    return {'statusCode': 0, 'body': 'Error: $e', 'success': false};
+  }
+}
+
+Future<Map<String, dynamic>> lookupwallentbyvmidandvmtypeid(
+  int? vmTypeId,
+  int? vmId,
+) async {
+  try {
+    final payload = {
+      "vmTypeId": vmTypeId ?? 0,
+      "vmId": vmId ?? 0,
+    };
+    print("🚗🚗🚗🚗🚗 $processSessionRequest");
+    print('Sending wallet lookup payload: ${jsonEncode(payload)}');
+
+    final walletLookupResponse = await http
+        .post(
+          processSessionRequest,
+          headers: <String, String>{
+            'Content-Type': 'application/json; charset=UTF-8',
+            'VMETID':
+                'RPpDz450kS+Mh08Ej5lWpwtZZfg+GvhaUXEeoIdfzx9B6Pz5GhcdKRZ4KIfhBKrmTW5amxWE24Aw/V1Hrqu8fTOpsjWQVCwSkhG+tkfNNeKXdc+k/izSfZrb+c5yAmNdReIP2p790PW6cT88V+cuOLbWES4AVZOB8hSSLVT6YTd5Jb2krBCeSU0U5wNBuNKWIdrJZ4ThAnmJjizlQUIE9zPQLbJhwmqI91yOF/tIISHpgx5K6HZvaZ7HhWqzNEXjxJR0zYMsVap+HAigWAyK9l7Q9j88gOBGCRtU/OuPYu4OWBIqB7NQGtdtv6Kg6Xupir30sO4drdDXdU89Xu3FHw==',  
+          'VSID': globalloginData?['vsid'] ?? "", 
+          },
+          body: jsonEncode(payload),
+        )
+        .timeout(
+          const Duration(seconds: 30),
+          onTimeout: () {
+            throw TimeoutException('Wallet lookup request timed out');
+          },
+        );
+
+    print(
+      '🚗 lookupwallentbyvmidandvmtypeid Status API Response Status: ${walletLookupResponse.statusCode}',
+    );
+    print(
+      '🚗 lookupwallentbyvmidandvmtypeid Response Body: ${walletLookupResponse.body}',
+    );
+
+    return {
+      'statusCode': walletLookupResponse.statusCode,
+      'body': walletLookupResponse.body,
+      'success': walletLookupResponse.statusCode == 200,
+    };
+  } catch (e) {
+    print('❌ Error in lookupwallentbyvmidandvmtypeid: $e');
+    return {'statusCode': 0, 'body': 'Error: $e', 'success': false};
+  }
+}
+
+Future<Map<String, dynamic>> vcashincreateapi(num transAmount) async {
+  try {
+    final payload = {
+      "platformVendorID": 18,
+      "customerName": "Suruthi",
+      "customerMobile": "7639496041",
+      "customerEmail": "sruthiramesh7978@gmail.com",
+      "transAmount": transAmount,
+      "transactionTypeID": 1,
+      "returnUrl": "string",
+      "vcashinmodeId": 1,
+      "vcashinmode": "Payments",
+      "vcustomerId": 6961,
+      "vcashinId": 0
+    };
+
+    print('🚗 vcashincreateapi payload: $payload');
+    final vcashinResponse = await http
+        .post(
+          processSessionRequest,
+          headers: <String, String>{
+            'Content-Type': 'application/json; charset=UTF-8',
+            'VMETID':
+                'by9EFeUArm0ui7Z4WZJOp19hOvagf/oVm5Uxav8EfykBEZlKGYjT7pOCMHczepgpeaswmU9vo51432VJ7g29xPNJXkho+CNjnEwxIFt69P4uTHQkp/EKUlvzZ8jg50aL166smMc34s0I2jmGSdNnPIYPOLOQU/hci/k1L+3aNyV+X0WVXRKDK8zWuRkWiVlzqsPX2VJOGhuDaUeWllcFcP1FMmBe+0grOj4z4JaAaP4/1D+m8sr7Er957dYPCc/4bWg1Y7+msIJZ2j/EJRX+a5OpjUPxCoJf+QwVFCnwOHTglJx8YedlI781dKpomy09LXqZsmzc9av2/Q5nHSACTQ==',
+            'VSID': globalloginData?['vsid'] ?? "",
+          },
+          body: jsonEncode(payload),
+        )
+        .timeout(
+          const Duration(seconds: 30),
+          onTimeout: () {
+            throw TimeoutException('Vcashin create request timed out');
+          },
+        );
+
+    print('🚗 vcashincreateapi Status: ${vcashinResponse.statusCode}');
+    print('🚗 vcashincreateapi Body: ${vcashinResponse.body}');
+
+    String? paymentBaseUrl;
+    if (vcashinResponse.statusCode == 200) {
+      try {
+        final responseBody = jsonDecode(vcashinResponse.body) as Map<String, dynamic>;
+        final responseResult = responseBody['result'];
+        if (responseResult is Map<String, dynamic>) {
+          paymentBaseUrl = responseResult['baseurl']?.toString();
+        }
+      } catch (e) {
+        print('⚠️ Unable to parse vcashincreateapi baseurl: $e');
+      }
+    }
+
+    return {
+      'statusCode': vcashinResponse.statusCode,
+      'body': vcashinResponse.body,
+      'baseurl': paymentBaseUrl,
+      'success': vcashinResponse.statusCode == 200,
+    };
+  } catch (e) {
+    print('❌ Error in vcashincreateapi: $e');
     return {'statusCode': 0, 'body': 'Error: $e', 'success': false};
   }
 }
