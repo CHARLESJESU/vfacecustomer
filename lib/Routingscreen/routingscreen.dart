@@ -11,6 +11,8 @@ import 'payment_webview_page.dart';
 import '../API Calls/apicallsmethod.dart' as api;
 import '../loginscreen/loginsqlite/sqlitecodeforlogin.dart';
 import 'upi_payment_options_page.dart';
+import 'upi_management_page.dart';
+import 'default_payment_method_page.dart';
 
 class RoutingScreen extends StatelessWidget {
   const RoutingScreen({super.key});
@@ -96,8 +98,6 @@ class _HomeScreenState extends State<HomeScreen> {
   bool _isLoadingData = false;
   bool _isRefreshingWallet = false;
   double _walletBalance = 0.0;
-  String _upiId = '';
-  String _defaultPaymentMethod = 'wallet'; // 'wallet' or 'upi'
 
   @override
   void initState() {
@@ -179,7 +179,9 @@ class _HomeScreenState extends State<HomeScreen> {
             children: [
               TextField(
                 controller: controller,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
                 decoration: InputDecoration(
                   labelText: 'Amount',
                   errorText: fieldError,
@@ -189,11 +191,10 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           actions: [
             TextButton(
-              onPressed: isLoading ? null : () => Navigator.of(dialogContext).pop(),
-              child: Text(
-                'Cancel',
-                style: TextStyle(color: Colors.grey[700]),
-              ),
+              onPressed: isLoading
+                  ? null
+                  : () => Navigator.of(dialogContext).pop(),
+              child: Text('Cancel', style: TextStyle(color: Colors.grey[700])),
             ),
             ElevatedButton(
               onPressed: isLoading
@@ -202,11 +203,15 @@ class _HomeScreenState extends State<HomeScreen> {
                       final input = controller.text.trim();
                       final amount = double.tryParse(input) ?? -1;
                       if (amount <= 0) {
-                        setStateDialog(() => fieldError = 'Enter amount greater than zero');
+                        setStateDialog(
+                          () => fieldError = 'Enter amount greater than zero',
+                        );
                         return;
                       }
                       if (amount > _walletBalance) {
-                        setStateDialog(() => fieldError = 'Amount exceeds wallet balance');
+                        setStateDialog(
+                          () => fieldError = 'Amount exceeds wallet balance',
+                        );
                         return;
                       }
 
@@ -215,30 +220,36 @@ class _HomeScreenState extends State<HomeScreen> {
                       setStateDialog(() => isLoading = false);
 
                       if (resp['success'] == true) {
-                        if (dialogContext.mounted) Navigator.of(dialogContext).pop();
+                        if (dialogContext.mounted)
+                          Navigator.of(dialogContext).pop();
                         if (mounted) {
                           final paymentUrl =
                               (resp['baseurl']?.toString().isNotEmpty == true)
-                                  ? resp['baseurl'].toString()
-                                  : _extractCashInBaseUrl(resp['body'] as String?);
+                              ? resp['baseurl'].toString()
+                              : _extractCashInBaseUrl(resp['body'] as String?);
 
                           if (paymentUrl == null || paymentUrl.isEmpty) {
                             ScaffoldMessenger.of(context).showSnackBar(
                               const SnackBar(
-                                content: Text('Payment URL was not returned by the server'),
+                                content: Text(
+                                  'Payment URL was not returned by the server',
+                                ),
                               ),
                             );
                             return;
                           }
 
                           ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('Topup request successful')),
+                            const SnackBar(
+                              content: Text('Topup request successful'),
+                            ),
                           );
 
                           await Navigator.push(
                             context,
                             MaterialPageRoute(
-                              builder: (context) => PaymentWebViewPage(url: paymentUrl),
+                              builder: (context) =>
+                                  PaymentWebViewPage(url: paymentUrl),
                             ),
                           );
 
@@ -257,10 +268,19 @@ class _HomeScreenState extends State<HomeScreen> {
                 backgroundColor: AppColors.vfacedarkblue,
                 foregroundColor: Colors.white,
                 elevation: 0,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
               ),
               child: isLoading
-                  ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    )
                   : const Text('Topup'),
             ),
           ],
@@ -402,7 +422,10 @@ class _HomeScreenState extends State<HomeScreen> {
                             Text(
                               'Wallet Balance',
                               style: TextStyle(
-                                fontSize: ResponsiveUtils.getFontSize(context, 14),
+                                fontSize: ResponsiveUtils.getFontSize(
+                                  context,
+                                  14,
+                                ),
                                 color: AppColors.subtitleGray,
                                 fontWeight: FontWeight.w500,
                               ),
@@ -410,7 +433,10 @@ class _HomeScreenState extends State<HomeScreen> {
                             Text(
                               '₹ ${_walletBalance.toStringAsFixed(2)}',
                               style: TextStyle(
-                                fontSize: ResponsiveUtils.getFontSize(context, 20),
+                                fontSize: ResponsiveUtils.getFontSize(
+                                  context,
+                                  20,
+                                ),
                                 fontWeight: FontWeight.bold,
                                 color: Colors.black87,
                                 letterSpacing: -0.5,
@@ -427,7 +453,9 @@ class _HomeScreenState extends State<HomeScreen> {
                       Material(
                         color: Colors.transparent,
                         child: InkWell(
-                          onTap: _isRefreshingWallet ? null : _fetchWalletBalance,
+                          onTap: _isRefreshingWallet
+                              ? null
+                              : _fetchWalletBalance,
                           borderRadius: BorderRadius.circular(14),
                           child: Container(
                             width: 34,
@@ -456,7 +484,9 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                       SizedBox(width: ResponsiveUtils.getPadding(context, 10)),
                       ElevatedButton(
-                        onPressed: _isRefreshingWallet ? null : _showTopupDialog,
+                        onPressed: _isRefreshingWallet
+                            ? null
+                            : _showTopupDialog,
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppColors.vfacedarkblue,
                           foregroundColor: Colors.white,
@@ -691,255 +721,204 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildUPIIdCard(BuildContext context) {
-    final upiController = TextEditingController(text: _upiId);
-    return Container(
-      width: double.infinity,
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 15,
-            offset: const Offset(0, 5),
-          ),
-        ],
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(20),
-        child: Stack(
-          children: [
-            Positioned(
-              right: -20,
-              top: -20,
-              child: Container(
-                width: 100,
-                height: 100,
-                decoration: BoxDecoration(
-                  color: AppColors.primarySkyBlue.withOpacity(0.05),
-                  shape: BoxShape.circle,
-                ),
-              ),
-            ),
-            Padding(
-              padding: EdgeInsets.all(ResponsiveUtils.getPadding(context, 20)),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: AppColors.primarySkyBlue.withOpacity(0.12),
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        child: Icon(
-                          Icons.account_balance,
-                          color: AppColors.vfacedarkblue,
-                          size: ResponsiveUtils.getIconSize(context, 24),
-                        ),
-                      ),
-                      const SizedBox(width: 16),
-                      Text(
-                        'Add UPI ID',
-                        style: TextStyle(
-                          fontSize: ResponsiveUtils.getFontSize(context, 16),
-                          fontWeight: FontWeight.bold,
-                          color: Colors.black87,
-                        ),
-                      ),
-                    ],
-                  ),
-                  SizedBox(height: ResponsiveUtils.getPadding(context, 16)),
-                  TextField(
-                    controller: upiController,
-                    decoration: InputDecoration(
-                      hintText: 'Enter UPI ID (e.g., yourname@bank)',
-                      hintStyle: TextStyle(
-                        color: Colors.grey[400],
-                        fontSize: ResponsiveUtils.getFontSize(context, 14),
-                      ),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: BorderSide(
-                          color: Colors.grey[300]!,
-                          width: 1,
-                        ),
-                      ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: BorderSide(
-                          color: Colors.grey[300]!,
-                          width: 1,
-                        ),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: const BorderSide(
-                          color: AppColors.primarySkyBlue,
-                          width: 2,
-                        ),
-                      ),
-                      contentPadding: EdgeInsets.symmetric(
-                        horizontal: ResponsiveUtils.getPadding(context, 16),
-                        vertical: ResponsiveUtils.getPadding(context, 12),
-                      ),
-                    ),
-                    onChanged: (value) {
-                      setState(() => _upiId = value);
-                    },
-                  ),
-                  SizedBox(height: ResponsiveUtils.getPadding(context, 12)),
-                  SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton(
-                      onPressed: () {
-                        if (_upiId.isNotEmpty) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text('UPI ID saved: $_upiId'),
-                              duration: const Duration(seconds: 2),
-                            ),
-                          );
-                        }
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primarySkyBlue,
-                        foregroundColor: Colors.white,
-                        elevation: 0,
-                        padding: EdgeInsets.symmetric(
-                          vertical: ResponsiveUtils.getPadding(context, 12),
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                      child: Text(
-                        'Save UPI ID',
-                        style: TextStyle(
-                          fontSize: ResponsiveUtils.getFontSize(context, 14),
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+    return GestureDetector(
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (context) => const UpiManagementPage()),
+        );
+      },
+      child: Container(
+        width: double.infinity,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(20),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.05),
+              blurRadius: 15,
+              offset: const Offset(0, 5),
             ),
           ],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(20),
+          child: Stack(
+            children: [
+              Positioned(
+                right: -20,
+                top: -20,
+                child: Container(
+                  width: 100,
+                  height: 100,
+                  decoration: BoxDecoration(
+                    color: AppColors.primarySkyBlue.withOpacity(0.05),
+                    shape: BoxShape.circle,
+                  ),
+                ),
+              ),
+              Padding(
+                padding: EdgeInsets.all(
+                  ResponsiveUtils.getPadding(context, 20),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(
+                      child: Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: AppColors.primarySkyBlue.withOpacity(0.12),
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: Icon(
+                              Icons.account_balance_rounded,
+                              color: AppColors.vfacedarkblue,
+                              size: ResponsiveUtils.getIconSize(context, 24),
+                            ),
+                          ),
+                          const SizedBox(width: 16),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'UPI Management',
+                                style: TextStyle(
+                                  fontSize: ResponsiveUtils.getFontSize(
+                                    context,
+                                    14,
+                                  ),
+                                  color: AppColors.subtitleGray,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                              Text(
+                                'Add UPI',
+                                style: TextStyle(
+                                  fontSize: ResponsiveUtils.getFontSize(
+                                    context,
+                                    18,
+                                  ),
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.black87,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    Icon(Icons.arrow_forward, color: Colors.grey[400]),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 
   Widget _buildDefaultPaymentMethodCard(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 15,
-            offset: const Offset(0, 5),
+    return GestureDetector(
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => const DefaultPaymentMethodPage(),
           ),
-        ],
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(20),
-        child: Stack(
-          children: [
-            Positioned(
-              right: -20,
-              top: -20,
-              child: Container(
-                width: 100,
-                height: 100,
-                decoration: BoxDecoration(
-                  color: AppColors.vfacedarkblue.withOpacity(0.05),
-                  shape: BoxShape.circle,
-                ),
-              ),
-            ),
-            Padding(
-              padding: EdgeInsets.all(ResponsiveUtils.getPadding(context, 20)),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: AppColors.vfacedarkblue.withOpacity(0.12),
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                        child: Icon(
-                          Icons.payment,
-                          color: AppColors.vfacedarkblue,
-                          size: ResponsiveUtils.getIconSize(context, 24),
-                        ),
-                      ),
-                      const SizedBox(width: 16),
-                      Text(
-                        'Default Payment Method',
-                        style: TextStyle(
-                          fontSize: ResponsiveUtils.getFontSize(context, 16),
-                          fontWeight: FontWeight.bold,
-                          color: Colors.black87,
-                        ),
-                      ),
-                    ],
-                  ),
-                  SizedBox(height: ResponsiveUtils.getPadding(context, 16)),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: RadioListTile<String>(
-                          title: Text(
-                            'Wallet',
-                            style: TextStyle(
-                              fontSize: ResponsiveUtils.getFontSize(context, 14),
-                            ),
-                          ),
-                          value: 'wallet',
-                          groupValue: _defaultPaymentMethod,
-                          onChanged: (value) {
-                            if (value != null) {
-                              setState(() => _defaultPaymentMethod = value);
-                            }
-                          },
-                          activeColor: AppColors.primarySkyBlue,
-                          contentPadding: EdgeInsets.zero,
-                        ),
-                      ),
-                      Expanded(
-                        child: RadioListTile<String>(
-                          title: Text(
-                            'UPI',
-                            style: TextStyle(
-                              fontSize: ResponsiveUtils.getFontSize(context, 14),
-                            ),
-                          ),
-                          value: 'upi',
-                          groupValue: _defaultPaymentMethod,
-                          onChanged: (value) {
-                            if (value != null) {
-                              setState(() => _defaultPaymentMethod = value);
-                            }
-                          },
-                          activeColor: AppColors.primarySkyBlue,
-                          contentPadding: EdgeInsets.zero,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
+        );
+      },
+      child: Container(
+        width: double.infinity,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(20),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.05),
+              blurRadius: 15,
+              offset: const Offset(0, 5),
             ),
           ],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(20),
+          child: Stack(
+            children: [
+              Positioned(
+                right: -20,
+                top: -20,
+                child: Container(
+                  width: 100,
+                  height: 100,
+                  decoration: BoxDecoration(
+                    color: AppColors.vfacedarkblue.withOpacity(0.05),
+                    shape: BoxShape.circle,
+                  ),
+                ),
+              ),
+              Padding(
+                padding: EdgeInsets.all(
+                  ResponsiveUtils.getPadding(context, 20),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(
+                      child: Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: AppColors.vfacedarkblue.withOpacity(0.12),
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: Icon(
+                              Icons.payment_rounded,
+                              color: AppColors.vfacedarkblue,
+                              size: ResponsiveUtils.getIconSize(context, 24),
+                            ),
+                          ),
+                          const SizedBox(width: 16),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Payment Settings',
+                                style: TextStyle(
+                                  fontSize: ResponsiveUtils.getFontSize(
+                                    context,
+                                    14,
+                                  ),
+                                  color: AppColors.subtitleGray,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                              Text(
+                                'Payment Method',
+                                style: TextStyle(
+                                  fontSize: ResponsiveUtils.getFontSize(
+                                    context,
+                                    18,
+                                  ),
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.black87,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    Icon(Icons.arrow_forward, color: Colors.grey[400]),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -950,7 +929,9 @@ class _HomeScreenState extends State<HomeScreen> {
       onTap: () {
         Navigator.push(
           context,
-          MaterialPageRoute(builder: (context) => const UPIPaymentOptionsPage()),
+          MaterialPageRoute(
+            builder: (context) => const UPIPaymentOptionsPage(),
+          ),
         );
       },
       child: Container(
@@ -983,7 +964,9 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
               Padding(
-                padding: EdgeInsets.all(ResponsiveUtils.getPadding(context, 20)),
+                padding: EdgeInsets.all(
+                  ResponsiveUtils.getPadding(context, 20),
+                ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -1009,7 +992,10 @@ class _HomeScreenState extends State<HomeScreen> {
                               Text(
                                 'Quick Payment',
                                 style: TextStyle(
-                                  fontSize: ResponsiveUtils.getFontSize(context, 14),
+                                  fontSize: ResponsiveUtils.getFontSize(
+                                    context,
+                                    14,
+                                  ),
                                   color: AppColors.subtitleGray,
                                   fontWeight: FontWeight.w500,
                                 ),
@@ -1017,7 +1003,10 @@ class _HomeScreenState extends State<HomeScreen> {
                               Text(
                                 'Pay via UPI',
                                 style: TextStyle(
-                                  fontSize: ResponsiveUtils.getFontSize(context, 18),
+                                  fontSize: ResponsiveUtils.getFontSize(
+                                    context,
+                                    18,
+                                  ),
                                   fontWeight: FontWeight.bold,
                                   color: Colors.black87,
                                 ),
@@ -1027,10 +1016,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         ],
                       ),
                     ),
-                    Icon(
-                      Icons.arrow_forward,
-                      color: Colors.grey[400],
-                    ),
+                    Icon(Icons.arrow_forward, color: Colors.grey[400]),
                   ],
                 ),
               ),
@@ -1041,4 +1027,3 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 }
-
