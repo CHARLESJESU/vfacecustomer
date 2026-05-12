@@ -96,6 +96,8 @@ class _HomeScreenState extends State<HomeScreen> {
   bool _isLoadingData = false;
   bool _isRefreshingWallet = false;
   double _walletBalance = 0.0;
+  String _upiId = '';
+  String _defaultPaymentMethod = 'wallet'; // 'wallet' or 'upi'
 
   @override
   void initState() {
@@ -329,6 +331,10 @@ class _HomeScreenState extends State<HomeScreen> {
               _buildFaceRegistrationCard(context),
               SizedBox(height: ResponsiveUtils.getPadding(context, 20)),
               _buildWalletCard(context),
+              SizedBox(height: ResponsiveUtils.getPadding(context, 20)),
+              _buildUPIIdCard(context),
+              SizedBox(height: ResponsiveUtils.getPadding(context, 20)),
+              _buildDefaultPaymentMethodCard(context),
               SizedBox(height: ResponsiveUtils.getPadding(context, 20)),
               _buildUPIPaymentCard(context),
               SizedBox(height: ResponsiveUtils.getPadding(context, 20)),
@@ -680,6 +686,261 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildUPIIdCard(BuildContext context) {
+    final upiController = TextEditingController(text: _upiId);
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 15,
+            offset: const Offset(0, 5),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(20),
+        child: Stack(
+          children: [
+            Positioned(
+              right: -20,
+              top: -20,
+              child: Container(
+                width: 100,
+                height: 100,
+                decoration: BoxDecoration(
+                  color: AppColors.primarySkyBlue.withOpacity(0.05),
+                  shape: BoxShape.circle,
+                ),
+              ),
+            ),
+            Padding(
+              padding: EdgeInsets.all(ResponsiveUtils.getPadding(context, 20)),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: AppColors.primarySkyBlue.withOpacity(0.12),
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: Icon(
+                          Icons.account_balance,
+                          color: AppColors.vfacedarkblue,
+                          size: ResponsiveUtils.getIconSize(context, 24),
+                        ),
+                      ),
+                      const SizedBox(width: 16),
+                      Text(
+                        'Add UPI ID',
+                        style: TextStyle(
+                          fontSize: ResponsiveUtils.getFontSize(context, 16),
+                          fontWeight: FontWeight.bold,
+                          color: Colors.black87,
+                        ),
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: ResponsiveUtils.getPadding(context, 16)),
+                  TextField(
+                    controller: upiController,
+                    decoration: InputDecoration(
+                      hintText: 'Enter UPI ID (e.g., yourname@bank)',
+                      hintStyle: TextStyle(
+                        color: Colors.grey[400],
+                        fontSize: ResponsiveUtils.getFontSize(context, 14),
+                      ),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide(
+                          color: Colors.grey[300]!,
+                          width: 1,
+                        ),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide(
+                          color: Colors.grey[300]!,
+                          width: 1,
+                        ),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: const BorderSide(
+                          color: AppColors.primarySkyBlue,
+                          width: 2,
+                        ),
+                      ),
+                      contentPadding: EdgeInsets.symmetric(
+                        horizontal: ResponsiveUtils.getPadding(context, 16),
+                        vertical: ResponsiveUtils.getPadding(context, 12),
+                      ),
+                    ),
+                    onChanged: (value) {
+                      setState(() => _upiId = value);
+                    },
+                  ),
+                  SizedBox(height: ResponsiveUtils.getPadding(context, 12)),
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton(
+                      onPressed: () {
+                        if (_upiId.isNotEmpty) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text('UPI ID saved: $_upiId'),
+                              duration: const Duration(seconds: 2),
+                            ),
+                          );
+                        }
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.primarySkyBlue,
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        padding: EdgeInsets.symmetric(
+                          vertical: ResponsiveUtils.getPadding(context, 12),
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      child: Text(
+                        'Save UPI ID',
+                        style: TextStyle(
+                          fontSize: ResponsiveUtils.getFontSize(context, 14),
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDefaultPaymentMethodCard(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 15,
+            offset: const Offset(0, 5),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(20),
+        child: Stack(
+          children: [
+            Positioned(
+              right: -20,
+              top: -20,
+              child: Container(
+                width: 100,
+                height: 100,
+                decoration: BoxDecoration(
+                  color: AppColors.vfacedarkblue.withOpacity(0.05),
+                  shape: BoxShape.circle,
+                ),
+              ),
+            ),
+            Padding(
+              padding: EdgeInsets.all(ResponsiveUtils.getPadding(context, 20)),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: AppColors.vfacedarkblue.withOpacity(0.12),
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: Icon(
+                          Icons.payment,
+                          color: AppColors.vfacedarkblue,
+                          size: ResponsiveUtils.getIconSize(context, 24),
+                        ),
+                      ),
+                      const SizedBox(width: 16),
+                      Text(
+                        'Default Payment Method',
+                        style: TextStyle(
+                          fontSize: ResponsiveUtils.getFontSize(context, 16),
+                          fontWeight: FontWeight.bold,
+                          color: Colors.black87,
+                        ),
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: ResponsiveUtils.getPadding(context, 16)),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: RadioListTile<String>(
+                          title: Text(
+                            'Wallet',
+                            style: TextStyle(
+                              fontSize: ResponsiveUtils.getFontSize(context, 14),
+                            ),
+                          ),
+                          value: 'wallet',
+                          groupValue: _defaultPaymentMethod,
+                          onChanged: (value) {
+                            if (value != null) {
+                              setState(() => _defaultPaymentMethod = value);
+                            }
+                          },
+                          activeColor: AppColors.primarySkyBlue,
+                          contentPadding: EdgeInsets.zero,
+                        ),
+                      ),
+                      Expanded(
+                        child: RadioListTile<String>(
+                          title: Text(
+                            'UPI',
+                            style: TextStyle(
+                              fontSize: ResponsiveUtils.getFontSize(context, 14),
+                            ),
+                          ),
+                          value: 'upi',
+                          groupValue: _defaultPaymentMethod,
+                          onChanged: (value) {
+                            if (value != null) {
+                              setState(() => _defaultPaymentMethod = value);
+                            }
+                          },
+                          activeColor: AppColors.primarySkyBlue,
+                          contentPadding: EdgeInsets.zero,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
